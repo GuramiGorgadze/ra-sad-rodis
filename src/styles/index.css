@@ -58,6 +58,16 @@
   --color-silver-300: #d3d9e1;
   --color-bronze-400: #d08a5a;
 
+  /* azure — the cool counter-accent: the viewers' side of the final scoreboard.
+     Warm brass (the people at the table) against cool azure (the hall watching). */
+  --color-azure-200: #dcf1fb;
+  --color-azure-300: #a6dcf0;
+  --color-azure-400: #63b4d6;
+  --color-azure-500: #3d8dae;
+  --color-azure-600: #275f78;
+  --color-azure-800: #12303d;
+  --color-azure-900: #0a1b23;
+
   --font-display: 'Noto Serif Georgian Variable', 'Noto Serif Georgian', 'Sylfaen', serif;
   --font-sans: 'FiraGO', 'Noto Sans Georgian', 'Segoe UI', system-ui, sans-serif;
   --font-num: 'Playfair Display Variable', 'Playfair Display', 'Georgia', serif;
@@ -80,10 +90,27 @@
   --accent-strong: var(--color-brass-300);
   --danger: var(--color-ember-400);
   --success: var(--color-sage-400);
+  /* the two sides of the final */
+  --side-experts: var(--color-brass-400);
+  --side-viewers: var(--color-azure-400);
 
   /* Layer 3 · component */
   --gradient-brass: linear-gradient(180deg, #fff4d6 0%, #f3d995 30%, #e3b65c 58%, #b07d2a 82%, #7a5414 100%);
   --gradient-ember: linear-gradient(180deg, #ffd9cc 0%, #ff8a6b 45%, #e5482a 100%);
+  --gradient-azure: linear-gradient(180deg, #eaf8ff 0%, #bfe6f7 30%, #63b4d6 58%, #357e9f 82%, #1d4f63 100%);
+  --gradient-sage: linear-gradient(180deg, #d9fbe9 0%, #8fe5bd 45%, #2f9b68 100%);
+
+  /* the final scoreboard: a brass plaque lit from above, not a white TV panel */
+  --board-face: linear-gradient(180deg, #16120d 0%, #0c0a07 55%, #100d09 100%);
+  --board-glow: radial-gradient(ellipse 80% 120% at 50% -20%, rgb(240 212 143 / 0.14), transparent 70%);
+  --board-frame: rgb(227 182 92 / 0.55);
+  --board-rule: rgb(227 182 92 / 0.22);
+  --board-experts-wash: radial-gradient(ellipse 90% 110% at 50% 115%, rgb(227 182 92 / 0.12), transparent 70%);
+  --board-viewers-wash: radial-gradient(ellipse 90% 110% at 50% 115%, rgb(99 180 214 / 0.14), transparent 70%);
+
+  /* verdict stamp on the projector (always paired with an icon and words, never colour alone) */
+  --verdict-yes: var(--color-sage-400);
+  --verdict-no: var(--color-ember-400);
   --ring-track: rgb(227 182 92 / 0.14);
   --screen-spot: radial-gradient(ellipse 70% 60% at 50% -8%, rgb(240 212 143 / 0.16), transparent 70%);
   --screen-vignette: radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.65) 100%);
@@ -125,6 +152,20 @@ body {
 
 @utility text-ember {
   background: var(--gradient-ember);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility text-azure {
+  background: var(--gradient-azure);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility text-sage-grad {
+  background: var(--gradient-sage);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -183,6 +224,15 @@ body {
     opacity: 0.55;
   }
 }
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 @keyframes sweep {
   from {
     transform: translateX(-120%) skewX(-20deg);
@@ -196,6 +246,9 @@ body {
 }
 .animate-pulse-ember {
   animation: pulse-ember 1s ease-in-out infinite;
+}
+.animate-glow-pulse {
+  animation: glow-pulse 1.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

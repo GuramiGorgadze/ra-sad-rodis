@@ -168,6 +168,19 @@ export function SoundsCard() {
         {section('answer', 'პასუხის შემდეგ', 'პასუხიდან შემდეგ კითხვამდე. რიგრიგობით — ერთი და იგივე ზედიზედ არ მეორდება. გადასვლისას ითიშება, მოკლე ჩანაწერი მეორდება.', true)}
         {section('wheel', 'ბზრიალა', 'უკრავს, სანამ ბზრიალა ტრიალებს (ფინალის ეტაპი).', false)}
       </div>
+
+      <div className="mt-6 border-t border-ink-700/70 pt-5">
+        <p className="font-display text-[12px] font-semibold tracking-[0.16em] text-brass-400">ფინალი · პასუხის შეფასება</p>
+        <p className="mt-2 mb-4 max-w-4xl text-[12.5px] leading-relaxed text-stone-400">
+          მოკლე სიგნალი, რომელიც ერთხელ ისმის, როცა პულტზე «სწორია» ან «არასწორია» დააჭერთ. ფონის მუსიკა არ ითიშება — სიგნალის დროს
+          მხოლოდ ჩაიწევს და მერე ისევ აიწევს. თუ ბმულს არ ჩასვამთ, ისმის მოკლე სინთეზირებული სიგნალი (ტრიალა ან ზუზუნი).
+          საუკეთესო შედეგისთვის აიტვირთეთ 2–5 წამიანი mp3.
+        </p>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {section('correct', 'სწორი პასუხი', 'ქულა მოაზროვნეებს.', false)}
+          {section('wrong', 'არასწორი პასუხი', 'ქულა ტელემაყურებლებს.', false)}
+        </div>
+      </div>
       <div className="mt-5 flex flex-wrap items-end gap-4 border-t border-ink-700/70 pt-4">
         <Field label="ბზრიალას ტრიალი — მინ. (წამი)">
           <Input

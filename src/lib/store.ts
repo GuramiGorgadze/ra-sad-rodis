@@ -146,6 +146,7 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     reveal: step.scene === 'results' && stage ? reveal : -1,
     anchor: opts.anchor === false ? show.anchor : stepKey(step),
     quick: false,
+    verdict: null,
     ...(step.scene === 'break' && show.scene !== 'break'
       ? { breakEndsAt: game.settings.breakMinutes > 0 ? Date.now() + game.settings.breakMinutes * 60_000 : null }
       : {}),
@@ -276,6 +277,27 @@ export function bumpAdjust(stageId: ID, teamId: ID, delta: number) {
     s.adjust[stageId][teamId] = (s.adjust[stageId][teamId] ?? 0) + delta
     if (s.adjust[stageId][teamId] === 0) delete s.adjust[stageId][teamId]
   })
+}
+
+/* ───────────── final stage: who won the point ───────────── */
+
+/**
+ * The host's verdict for the question on screen: marks it for the experts (or leaves it
+ * to the viewers) and tells the projector to stamp it and the sound window to play it.
+ */
+export function callVerdict(side: 'experts' | 'viewers') {
+  const { game, show } = useStore.getState()
+  const stage = getStage(game, show.stageId)
+  const q = getBlock(game, show.stageId, show.blockId)?.questions[show.qIndex]
+  if (!stage || !q) return
+  const teamId = stage.teamIds[0]
+  if (teamId) setMark(stage.id, q.id, teamId, side === 'experts')
+  setShow({ verdict: { rev: (show.verdict?.rev ?? 0) + 1, side, at: Date.now() } })
+}
+
+/** Take the stamp off the screen without changing the score. */
+export function clearVerdict() {
+  if (useStore.getState().show.verdict) setShow({ verdict: null })
 }
 
 /* ───────────── the wheel (final stage) ───────────── */

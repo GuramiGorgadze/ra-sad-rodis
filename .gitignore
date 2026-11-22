@@ -4,3 +4,4 @@ dist-single
 *.log
 data
 .env
+tsconfig.tsbuildinfo

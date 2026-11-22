@@ -17,10 +17,11 @@ import {
   ResultsScene,
   TeamsScene,
   TitleScene,
+  VerdictStamp,
   WheelScene,
   type SceneProps,
 } from './Scenes'
-import { useBackgroundMusic } from '../lib/music'
+import { useBackgroundMusic, useVerdictSound } from '../lib/music'
 
 const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   title: TitleScene,
@@ -59,6 +60,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
   const [awake, setAwake] = useState(true)
   useTimerSounds(preview ? 'preview' : 'screen')
   useBackgroundMusic(preview ? 'preview' : 'screen')
+  useVerdictSound(preview ? 'preview' : 'screen')
 
   // hide cursor + toolbar when the mouse is still
   useEffect(() => {
@@ -172,6 +174,9 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
           <Scene state={{ game, scores, show }} />
         </motion.main>
       </AnimatePresence>
+
+      {/* final: «the point goes to…» */}
+      <VerdictStamp state={{ game, scores, show }} />
 
       {/* operator toolbar — only appears when the mouse moves */}
       {!preview && (

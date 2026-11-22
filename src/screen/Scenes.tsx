@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Caps, CountUp, StoredImage } from '../components/bits'
 import { Mark, SectorRing, TimerArc } from '../components/Ring'
@@ -619,46 +619,206 @@ export function ResultsScene({ state }: SceneProps) {
 
 /* ───────────────────────── Final: experts vs viewers ───────────────────────── */
 
+/** Font size for the big score, so two and three digits still fit the half. */
+const scoreSize = (n: number) => {
+  const d = Math.abs(n).toString().length
+  return d >= 3 ? 'min(20vh,13vw)' : d === 2 ? 'min(27vh,17vw)' : 'min(34vh,21vw)'
+}
+
+function BoardSide({
+  label,
+  value,
+  side,
+  leading,
+  tie,
+  delay,
+}: {
+  label: string
+  value: number
+  side: 'experts' | 'viewers'
+  leading: boolean
+  tie: boolean
+  delay: number
+}) {
+  const experts = side === 'experts'
+  const color = experts ? 'var(--side-experts)' : 'var(--side-viewers)'
+  return (
+    <section className="relative flex min-w-0 flex-1 flex-col">
+      {/* a warm (or cool) wash from below: the side that is ahead is lit more brightly */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
+        style={{
+          background: experts ? 'var(--board-experts-wash)' : 'var(--board-viewers-wash)',
+          opacity: leading ? 1 : tie ? 0.55 : 0.2,
+        }}
+      />
+      <h3
+        className="caps relative flex h-[10vh] items-center justify-center border-b-[0.25vh] px-[2.5vh] text-center text-[min(3.1vh,2vw)] leading-tight"
+        style={{ color, borderColor: 'var(--board-rule)' }}
+      >
+        {mt(label)}
+      </h3>
+      <div className="relative flex h-[min(40vh,27vw)] flex-col items-center justify-center">
+        <span className={`num leading-[0.82] ${experts ? 'text-brass' : 'text-azure'}`} style={{ fontSize: scoreSize(value) }}>
+          <CountUp value={value} delay={delay} duration={1100} />
+        </span>
+        {/* who is ahead is said in words as well, never by colour alone */}
+        {leading && (
+          <motion.span
+            initial={{ opacity: 0, y: '1.2vh' }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: delay + 0.7, ease: EASE }}
+            className="caps absolute bottom-[1.5vh] rounded-full px-[1.8vh] py-[0.6vh] text-[1.7vh]"
+            style={{ color, background: 'rgb(255 255 255 / 0.05)', boxShadow: `inset 0 0 0 0.15vh ${color}` }}
+          >
+            {mt('ლიდერობს')}
+          </motion.span>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function ScoreBoard({ state, stage }: SceneProps & { stage: Stage }) {
   const { game, scores, show } = state
   const seq = buildSequence(game, scores)
   const at = positionIn(seq, show)
   const { experts, viewers } = finalScore(stage, scores, answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at))
   const team = game.teams.find((t) => t.id === stage.teamIds[0])
-  const left = stage.expertsLabel?.trim() || EXPERTS_LABEL
-  const right = stage.viewersLabel?.trim() || VIEWERS_LABEL
-  const digit = (n: number) => (n >= 10 ? '27vh' : '36vh')
+  const leftLabel = stage.expertsLabel?.trim() || EXPERTS_LABEL
+  const rightLabel = stage.viewersLabel?.trim() || VIEWERS_LABEL
+  const tie = experts === viewers
+  // the tug-of-war rail: one segment per sector of the final
+  const total = Math.min(24, Math.max(wheelItems(stage).length, experts + viewers, 1))
+  const won = Math.max(0, Math.min(total, experts))
+  const lost = Math.max(0, Math.min(total - won, viewers))
+
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center px-[6vw] pt-[6vh]">
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-[5vw] pt-[6vh]">
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: '3vh' }}
+        initial={{ opacity: 0, scale: 0.95, y: '2.5vh' }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.9, ease: EASE }}
-        className="relative w-[min(84vw,150vh)] overflow-hidden rounded-[2.2vh] bg-[#e9edfb] shadow-[0_4vh_12vh_rgba(0,0,0,0.6)] ring-[0.6vh] ring-[#1b1440]"
+        className="relative w-[min(88vw,156vh)] overflow-hidden rounded-[2vh]"
+        style={{
+          background: 'var(--board-face)',
+          boxShadow:
+            '0 0 0 0.45vh var(--board-frame), 0 0 0 0.95vh rgb(7 6 5 / 0.95), 0 0 0 1.1vh rgb(227 182 92 / 0.22), 0 4vh 13vh rgb(0 0 0 / 0.7)',
+        }}
       >
-        <div className="grid grid-cols-2">
-          <p className="caps border-b-[0.3vh] border-[#4b2bd8]/25 py-[2.2vh] text-center font-display text-[3.6vh] font-bold tracking-[0.12em] text-[#3a1fc4]">
-            {mt(left)}
-          </p>
-          <p className="caps border-b-[0.3vh] border-[#4b2bd8]/25 py-[2.2vh] text-center font-display text-[3.6vh] font-bold tracking-[0.12em] text-[#3a1fc4]">
-            {mt(right)}
-          </p>
-          <div className="flex h-[44vh] items-center justify-center">
-            <span className="font-serif font-medium leading-none text-[#4b2bd8]" style={{ fontSize: digit(experts) }}>
-              <CountUp value={experts} delay={0.3} />
-            </span>
+        {/* light falling on the plaque from above */}
+        <div className="pointer-events-none absolute inset-0" style={{ background: 'var(--board-glow)' }} />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          style={{ background: 'linear-gradient(90deg, transparent, rgb(240 212 143 / 0.5), transparent)' }}
+        />
+
+        <div className="relative flex items-stretch">
+          <BoardSide label={leftLabel} value={experts} side="experts" leading={!tie && experts > viewers} tie={tie} delay={0.35} />
+          {/* the divider, with the colon of the score */}
+          <div className="relative flex w-0 flex-col items-center">
+            <span className="absolute inset-y-[1.5vh] w-[0.2vh] -translate-x-1/2" style={{ background: 'var(--board-rule)' }} />
+            <span
+              className="absolute top-[calc(10vh+min(40vh,27vw)/2)] size-[1.4vh] -translate-x-1/2 -translate-y-1/2 rotate-45"
+              style={{ background: 'var(--color-brass-400)', boxShadow: '0 0 1.5vh rgb(227 182 92 / 0.6)' }}
+            />
+            {tie && (
+              <Caps
+                className="absolute top-[calc(10vh+min(40vh,27vw)-1.5vh)] -translate-x-1/2 whitespace-nowrap text-[1.7vh] text-stone-400"
+              >
+                თანაბარია
+              </Caps>
+            )}
           </div>
-          <div className="flex h-[44vh] items-center justify-center bg-[#4b2bd8]">
-            <span className="font-serif font-medium leading-none text-[#f3f1ff]" style={{ fontSize: digit(viewers) }}>
-              <CountUp value={viewers} delay={0.45} />
+          <BoardSide label={rightLabel} value={viewers} side="viewers" leading={!tie && viewers > experts} tie={tie} delay={0.5} />
+        </div>
+
+        {/* footer: the team, the rail, and how far the final has got */}
+        <div className="relative border-t-[0.25vh] px-[3.5vh] pt-[2vh] pb-[2.2vh]" style={{ borderColor: 'var(--board-rule)' }}>
+          <div className="flex items-center gap-[0.45vh]" aria-hidden="true">
+            {Array.from({ length: total }, (_, i) => {
+              const toExperts = i < won
+              const toViewers = i >= total - lost
+              return (
+                <motion.span
+                  key={i}
+                  initial={{ opacity: 0, scaleY: 0.25 }}
+                  animate={{ opacity: 1, scaleY: 1 }}
+                  transition={{ duration: 0.5, delay: 0.75 + i * 0.03, ease: EASE }}
+                  className="h-[1vh] flex-1 rounded-full"
+                  style={{
+                    background: toExperts
+                      ? 'var(--side-experts)'
+                      : toViewers
+                        ? 'var(--side-viewers)'
+                        : 'rgb(227 182 92 / 0.13)',
+                  }}
+                />
+              )
+            })}
+          </div>
+          <div className="mt-[1.5vh] flex items-baseline justify-between gap-[2vh]">
+            <span className="truncate font-display text-[2.3vh] font-semibold text-parchment-100/90">
+              {team ? team.name : mt(game.settings.eventTitle || 'რა? სად? როდის?')}
             </span>
+            <Caps className="shrink-0 text-[1.8vh] text-stone-400">{`სექტორი ${Math.min(total, experts + viewers)} / ${total}`}</Caps>
           </div>
         </div>
-        <p className="border-t-[0.3vh] border-[#4b2bd8]/25 py-[1.8vh] text-center font-sans text-[2.6vh] font-semibold text-[#3a1fc4]">
-          {team ? team.name : mt(game.settings.eventTitle || 'რა? სად? როდის?')}
-        </p>
       </motion.div>
     </div>
+  )
+}
+
+/* ───────────────────────── Final: the verdict stamp ───────────────────────── */
+
+/**
+ * Shown for a few seconds after the host presses «correct» / «wrong» on the control panel.
+ * Icon + words carry the meaning, so it reads the same for a colour-blind viewer.
+ */
+export function VerdictStamp({ state }: SceneProps) {
+  const { game, show } = state
+  const v = show.verdict ?? null
+  const stage = getStage(game, show.stageId)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    // a window opened later must not replay an old stamp
+    if (!v || Date.now() - v.at > 4500) return setVisible(false)
+    setVisible(true)
+    const t = window.setTimeout(() => setVisible(false), 4200)
+    return () => clearTimeout(t)
+  }, [v?.rev, v?.at]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const yes = v?.side === 'experts'
+  const color = yes ? 'var(--verdict-yes)' : 'var(--verdict-no)'
+  const who = yes ? stage?.expertsLabel?.trim() || EXPERTS_LABEL : stage?.viewersLabel?.trim() || VIEWERS_LABEL
+  return (
+    <AnimatePresence>
+      {visible && v && isFinalStage(stage) && (
+        <motion.div
+          initial={{ opacity: 0, y: '3vh', scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.4 } }}
+          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+          className="pointer-events-none absolute inset-x-0 bottom-[7vh] z-20 flex justify-center"
+        >
+          <div
+            className="flex items-center gap-[2.2vh] rounded-full bg-ink-950/85 px-[3.5vh] py-[1.6vh] backdrop-blur"
+            style={{ boxShadow: `inset 0 0 0 0.3vh ${color}, 0 1.5vh 5vh rgb(0 0 0 / 0.6)` }}
+          >
+            <svg viewBox="0 0 24 24" className="size-[6vh] shrink-0" aria-hidden="true" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round">
+              <circle cx="12" cy="12" r="10" strokeWidth="1.4" opacity=".45" />
+              {yes ? <path d="M7 12.5 L10.5 16 L17 8.5" /> : <path d="M8 8 L16 16 M16 8 L8 16" />}
+            </svg>
+            <div className="flex flex-col leading-tight">
+              <Caps className="text-[1.9vh] text-stone-400">ქულა</Caps>
+              <span className="font-display text-[3.4vh] font-semibold" style={{ color }}>
+                {who}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -667,6 +827,13 @@ function ScoreBoard({ state, stage }: SceneProps & { stage: Stage }) {
 const TAU = Math.PI * 2
 /** Fast start, long slow stop (like the real arrow). */
 const spinEase = (p: number) => 1 - Math.pow(1 - p, 3.4)
+
+/** Wheel geometry, in the 0–100 user space of the SVG. */
+const W = { cx: 50, cy: 50, rim: 49.4, face: 46.6, out: 45.8, in: 15.5, coin: 36.2, mark: 25.2 }
+const ARROW = 'M50 8.4 L53 43.5 L50 47.8 L47 43.5 Z'
+const pt = (r: number, a: number) => `${W.cx + r * Math.sin(a)} ${W.cy - r * Math.cos(a)}`
+const wedge = (a0: number, a1: number) =>
+  `M ${pt(W.in, a0)} L ${pt(W.out, a0)} A ${W.out} ${W.out} 0 0 1 ${pt(W.out, a1)} L ${pt(W.in, a1)} A ${W.in} ${W.in} 0 0 0 ${pt(W.in, a0)} Z`
 
 export function WheelScene({ state }: SceneProps) {
   const { game, scores, show } = state
@@ -690,105 +857,243 @@ export function WheelScene({ state }: SceneProps) {
   }
   const target = thisSpin && stopped ? thisSpin.target : null
   const jumped = thisSpin && stopped && thisSpin.land !== thisSpin.target
+  // the sector the arrow is passing over right now — live feedback while it turns
+  const under = spinning ? Math.floor((((angle % 360) + 360) % 360) / (360 / n)) % n : -1
+  const freeLeft = items.length - played.length + (thisSpin ? 1 : 0) - (target != null ? 1 : 0)
 
+  const blockOf = (i: number) => {
+    const it = items[i]
+    return it ? (stage.blocks.find((b) => b.id === it.blockId) ?? null) : null
+  }
   const label = (i: number) => {
     const it = items[i]
     if (!it) return ''
-    const b = stage.blocks.find((x) => x.id === it.blockId)
-    if (it.qIndex < 0) return b?.kind === 'superblitz' ? 'სბ' : 'ბ'
-    return String(i + 1)
+    if (it.qIndex >= 0) return String(i + 1)
+    return blockOf(i)?.kind === 'superblitz' ? 'სბ' : 'ბ'
   }
+  const seg = TAU / n
 
-  const R = 46
-  const r0 = 17
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-[5vw] px-[5vw] pt-[8vh] pb-[4vh]">
-      <div className="relative aspect-square h-[84vh]">
+    <div className="absolute inset-0 flex items-center justify-center gap-[4vw] px-[4vw] pt-[8vh] pb-[4vh]">
+      <div className="relative aspect-square h-[min(78vh,52vw)] shrink-0">
         <svg viewBox="0 0 100 100" className="size-full" aria-hidden="true">
           <defs>
-            <radialGradient id="wtable" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stopColor="#2a2219" />
-              <stop offset="1" stopColor="#14100c" />
+            <radialGradient id="wtable" cx="50%" cy="38%" r="62%">
+              <stop offset="0" stopColor="#2b2318" />
+              <stop offset=".65" stopColor="#15110c" />
+              <stop offset="1" stopColor="#0a0806" />
             </radialGradient>
-            <linearGradient id="warrow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff1c9" />
-              <stop offset=".5" stopColor="#e3b65c" />
-              <stop offset="1" stopColor="#8a5f1c" />
+            <linearGradient id="wrim" x1="0" y1="0" x2="0.3" y2="1">
+              <stop offset="0" stopColor="#fbe7b4" />
+              <stop offset=".35" stopColor="#c9963a" />
+              <stop offset=".6" stopColor="#7a5414" />
+              <stop offset="1" stopColor="#f0d48f" />
             </linearGradient>
+            <linearGradient id="warrow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff8e4" />
+              <stop offset=".45" stopColor="#f0d48f" />
+              <stop offset=".75" stopColor="#c9963a" />
+              <stop offset="1" stopColor="#6d4a12" />
+            </linearGradient>
+            <radialGradient id="whub" cx="40%" cy="32%" r="80%">
+              <stop offset="0" stopColor="#3a3024" />
+              <stop offset="1" stopColor="#0b0907" />
+            </radialGradient>
+            <filter id="wglow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="1.15" />
+            </filter>
+            <filter id="wsoft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="0.16" />
+            </filter>
           </defs>
-          <circle cx="50" cy="50" r="49" fill="url(#wtable)" stroke="#e3b65c" strokeOpacity=".55" strokeWidth=".5" />
+
+          {/* the table: brass rim, dark groove, felt face */}
+          <circle cx={W.cx} cy={W.cy} r={W.rim} fill="none" stroke="url(#wrim)" strokeWidth="1.15" />
+          <circle cx={W.cx} cy={W.cy} r={W.rim - 1.5} fill="none" stroke="#070605" strokeWidth="1.1" />
+          <circle cx={W.cx} cy={W.cy} r={W.face} fill="url(#wtable)" stroke="#e3b65c" strokeOpacity=".35" strokeWidth=".3" />
           {Array.from({ length: n }, (_, i) => {
-            const a0 = (i / n) * TAU
-            const a1 = ((i + 1) / n) * TAU
+            const a = i * seg
+            return (
+              <line
+                key={`t${i}`}
+                x1={W.cx + (W.face + 0.3) * Math.sin(a)}
+                y1={W.cy - (W.face + 0.3) * Math.cos(a)}
+                x2={W.cx + (W.rim - 1.9) * Math.sin(a)}
+                y2={W.cy - (W.rim - 1.9) * Math.cos(a)}
+                stroke="#e3b65c"
+                strokeOpacity=".5"
+                strokeWidth=".3"
+              />
+            )
+          })}
+
+          {/* glow behind the chosen sector */}
+          {target != null && (
+            <path
+              d={wedge(target * seg, (target + 1) * seg)}
+              fill="#e3b65c"
+              opacity=".42"
+              filter="url(#wglow)"
+              className="animate-glow-pulse"
+            />
+          )}
+
+          {/* the sectors */}
+          {Array.from({ length: n }, (_, i) => {
+            const a0 = i * seg
+            const a1 = (i + 1) * seg
             const am = (a0 + a1) / 2
-            const pt = (rr: number, a: number) => `${50 + rr * Math.sin(a)} ${50 - rr * Math.cos(a)}`
-            const d = `M ${pt(r0, a0)} L ${pt(R, a0)} A ${R} ${R} 0 0 1 ${pt(R, a1)} L ${pt(r0, a1)} A ${r0} ${r0} 0 0 0 ${pt(r0, a0)} Z`
             const empty = i >= items.length
             const done = before.has(i)
             const isTarget = target === i
+            const isUnder = under === i && !done
+            const isBlock = !empty && items[i].qIndex < 0
+            const fill = isTarget
+              ? 'rgb(227 182 92 / .42)'
+              : isUnder
+                ? 'rgb(227 182 92 / .28)'
+                : done
+                  ? 'rgb(255 255 255 / .022)'
+                  : empty
+                    ? 'transparent'
+                    : isBlock
+                      ? 'rgb(227 182 92 / .13)'
+                      : i % 2
+                        ? 'rgb(227 182 92 / .085)'
+                        : 'rgb(227 182 92 / .045)'
+            const dim = done ? '.3' : '1'
             return (
-              <g key={i}>
-                <path
-                  d={d}
-                  fill={isTarget ? 'rgb(227 182 92 / .38)' : done ? 'rgb(255 255 255 / .03)' : empty ? 'transparent' : 'rgb(227 182 92 / .07)'}
-                  stroke="#e3b65c"
-                  strokeOpacity=".45"
-                  strokeWidth=".35"
-                />
+              <g key={i} style={{ transition: 'opacity .3s' }}>
+                <path d={wedge(a0, a1)} fill={fill} stroke="#e3b65c" strokeOpacity={done ? '.2' : '.42'} strokeWidth=".3" />
                 {!empty && (
-                  <text
-                    x={50 + 37 * Math.sin(am)}
-                    y={50 - 37 * Math.cos(am)}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="num"
-                    fontSize={label(i).length > 2 ? 4 : 5.2}
-                    fill={isTarget ? '#fff4d6' : done ? 'rgb(227 182 92 / .35)' : '#e3b65c'}
-                  >
-                    {label(i)}
-                  </text>
-                )}
-                {/* played sector: the place stays, it only gets a mark */}
-                {done && (
-                  <g transform={`translate(${50 + 26 * Math.sin(am)} ${50 - 26 * Math.cos(am)}) rotate(${(am * 180) / Math.PI})`}>
-                    <path d="M0 -3.2 L2.4 0.6 L0.8 0.6 L0.8 3 L-0.8 3 L-0.8 0.6 L-2.4 0.6 Z" fill="#ff6b4a" opacity=".9" />
-                  </g>
+                  <>
+                    {/* the number sits in a coin, so it stays readable from the back row */}
+                    <circle
+                      cx={W.cx + W.coin * Math.sin(am)}
+                      cy={W.cy - W.coin * Math.cos(am)}
+                      r={isBlock ? 5 : 4.5}
+                      fill={isTarget ? '#f0d48f' : '#0b0907'}
+                      stroke={isTarget ? '#fff8e4' : '#e3b65c'}
+                      strokeOpacity={isTarget ? 1 : done ? '.25' : '.6'}
+                      strokeWidth=".35"
+                    />
+                    <text
+                      x={W.cx + W.coin * Math.sin(am)}
+                      y={W.cy - W.coin * Math.cos(am)}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={isBlock ? 'caps' : 'num'}
+                      style={isBlock ? { letterSpacing: 0 } : undefined}
+                      fontSize={isBlock ? (label(i).length > 1 ? 3.1 : 4.4) : 4.8}
+                      fill={isTarget ? '#1a1309' : '#e3b65c'}
+                      fillOpacity={isTarget ? 1 : dim}
+                    >
+                      {label(i)}
+                    </text>
+                    {/* a played sector keeps its place and only gets a tick */}
+                    {done && (
+                      // upright, never rotated with the sector — a tilted tick stops reading as a tick
+                      <path
+                        d="M-2.1 0.1 L-0.7 1.7 L2.2 -1.9"
+                        transform={`translate(${W.cx + W.mark * Math.sin(am)} ${W.cy - W.mark * Math.cos(am)})`}
+                        fill="none"
+                        stroke="#8f8576"
+                        strokeWidth=".8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                  </>
                 )}
               </g>
             )
           })}
-          <circle cx="50" cy="50" r={r0} fill="#0d0b09" stroke="#e3b65c" strokeOpacity=".6" strokeWidth=".5" />
+
+          {/* the hub: thirteen faint spokes, like the mark */}
+          <circle cx={W.cx} cy={W.cy} r={W.in} fill="#0b0907" stroke="#e3b65c" strokeOpacity=".55" strokeWidth=".4" />
+          {Array.from({ length: 13 }, (_, i) => {
+            const a = (i / 13) * TAU
+            return (
+              <line
+                key={`s${i}`}
+                x1={W.cx + 7 * Math.sin(a)}
+                y1={W.cy - 7 * Math.cos(a)}
+                x2={W.cx + (W.in - 1.2) * Math.sin(a)}
+                y2={W.cy - (W.in - 1.2) * Math.cos(a)}
+                stroke="#e3b65c"
+                strokeOpacity=".11"
+                strokeWidth=".3"
+              />
+            )
+          })}
+
+          {/* trailing ghosts while it turns */}
+          {spinning &&
+            [8, 17].map((d, k) => (
+              <g key={d} transform={`rotate(${angle - d} ${W.cx} ${W.cy})`} opacity={0.3 - k * 0.15}>
+                <path d={ARROW} fill="#f0d48f" />
+              </g>
+            ))}
+
           {/* the arrow */}
-          <g transform={`rotate(${angle} 50 50)`}>
-            <path d="M50 6 L53 50 L50 62 L47 50 Z" fill="url(#warrow)" stroke="#3b2a10" strokeWidth=".25" />
-            <circle cx="50" cy="50" r="3" fill="#0d0b09" stroke="#e3b65c" strokeWidth=".8" />
+          <g transform={`rotate(${angle} ${W.cx} ${W.cy})`} filter={spinning ? 'url(#wsoft)' : undefined}>
+            <path d={ARROW} fill="url(#warrow)" stroke="#2a1e0b" strokeWidth=".2" />
+            <path d="M50 52.6 L51.9 61 L50 64 L48.1 61 Z" fill="url(#warrow)" opacity=".85" stroke="#2a1e0b" strokeWidth=".18" />
+            <circle cx={W.cx} cy={W.cy} r="3.6" fill="url(#whub)" stroke="#e3b65c" strokeOpacity=".9" strokeWidth=".65" />
+            <circle cx={W.cx} cy={W.cy} r="1.15" fill="#f0d48f" />
           </g>
         </svg>
       </div>
-      <div className="flex w-[34vw] flex-col gap-[3vh]">
-        <Caps className="text-[2.6vh] text-stone-400">{`${stage.title} · ბზრიალა ${show.qIndex + 1}`}</Caps>
+
+      {/* the read-out beside the wheel */}
+      <div className="flex w-[min(34vw,58vh)] min-w-0 flex-col gap-[2.6vh]">
+        <Caps className="text-[2.4vh] text-stone-400">{`${stage.title} · ბზრიალა ${show.qIndex + 1}`}</Caps>
         {target != null ? (
           <motion.div initial={{ opacity: 0, y: '2vh' }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
             {jumped && (
-              <p className="mb-[2vh] font-sans text-[2.8vh] text-stone-300">
-                {thisSpin!.land < items.length ? `სექტორი ${label(thisSpin!.land)} უკვე ითამაშა` : 'ისარი ცარიელ სექტორზე გაჩერდა'} — მიდის შემდეგი
+              <p className="mb-[1.8vh] font-sans text-[2.5vh] leading-snug text-stone-300">
+                {thisSpin!.land < items.length ? `სექტორი ${label(thisSpin!.land)} უკვე ითამაშა` : 'ისარი ცარიელ სექტორზე გაჩერდა'} — მიდის
+                შემდეგი
               </p>
             )}
-            <p className="font-display text-[5vh] font-semibold text-parchment-100">
-              {items[target]?.qIndex === -1 ? '' : 'კითხვა'}
-            </p>
-            <p className="num text-[22vh] leading-none text-brass">
-              {items[target]?.qIndex === -1
-                ? mt(stage.blocks.find((b) => b.id === items[target]?.blockId)?.title || 'ბლიცი')
-                : target + 1}
-            </p>
+            <Caps className="text-[2.3vh] text-brass-400/80">{items[target]?.qIndex === -1 ? 'სექტორი' : 'კითხვა'}</Caps>
+            {items[target]?.qIndex === -1 ? (
+              <p className="mt-[1vh] font-display text-[min(11vh,7vw)] leading-[0.95] font-bold text-brass">
+                {mt(blockOf(target)?.title || KIND_LABEL[blockOf(target)?.kind ?? 'blitz'])}
+              </p>
+            ) : (
+              <p className="num mt-[0.5vh] text-[min(21vh,14vw)] leading-[0.85] text-brass">{target + 1}</p>
+            )}
           </motion.div>
         ) : (
-          <p className="font-display text-[6vh] font-semibold leading-tight text-parchment-100">{spinning ? 'ბზრიალა ტრიალებს…' : 'ბზრიალა'}</p>
+          <p className="font-display text-[min(6vh,4vw)] leading-tight font-semibold text-parchment-100">
+            {spinning ? 'ბზრიალა ტრიალებს…' : 'ბზრიალა'}
+          </p>
         )}
-        <p className="font-sans text-[2.4vh] text-stone-400">
-          დარჩა {items.length - played.length + (thisSpin ? 1 : 0) - (target != null ? 1 : 0)} სექტორი
-        </p>
+
+        {/* every sector at a glance: played, chosen, still free */}
+        <div className="mt-auto flex flex-col gap-[1.6vh]">
+          <div className="flex flex-wrap gap-[0.7vh]">
+            {Array.from({ length: n }, (_, i) => {
+              const empty = i >= items.length
+              const done = before.has(i)
+              const isTarget = target === i
+              return (
+                <span
+                  key={i}
+                  className={`h-[1.5vh] w-[1.5vh] rounded-[0.3vh] ${isTarget ? 'animate-glow-pulse' : ''}`}
+                  style={{
+                    background: isTarget ? 'var(--color-brass-300)' : done ? 'rgb(143 133 118 / .35)' : empty ? 'transparent' : 'rgb(227 182 92 / .4)',
+                    boxShadow: empty ? 'inset 0 0 0 0.15vh rgb(227 182 92 / .14)' : undefined,
+                  }}
+                />
+              )
+            })}
+          </div>
+          <p className="font-sans text-[2.2vh] text-stone-400">
+            დარჩა <span className="num text-brass-300">{Math.max(0, freeLeft)}</span> სექტორი
+          </p>
+        </div>
       </div>
     </div>
   )

@@ -1,15 +1,16 @@
-import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Caps, Kbd } from '../components/bits'
 import { AppHeader, Button, Card, SectionTitle } from '../components/ui'
 import { StoredImage } from '../components/bits'
-import { answeredUpTo, buildSequence, getBlock, getStage, isFinalStage, positionIn, questionNumber, wheelItems, wheelPlayed } from '../lib/sequence'
+import { answeredUpTo, buildSequence, getBlock, getStage, isFinalStage, positionIn, questionNumber, wheelItems, wheelPlayed, wheelSectorCount } from '../lib/sequence'
 import { finalScore, VIEWERS_ID } from '../lib/scoring'
-import { setMusicPaused, useBackgroundMusic, useMusic } from '../lib/music'
-import { EXPERTS_LABEL, VIEWERS_LABEL } from '../lib/defaults'
+import { setMusicPaused, useBackgroundMusic, useMusic, useVerdictSound } from '../lib/music'
+import { EXPERTS_LABEL, soundsOf, VIEWERS_LABEL } from '../lib/defaults'
 import {
   addTime,
   bumpAdjust,
+  callVerdict,
   finishSpin,
   spinWheel,
   undoSpin,
@@ -38,6 +39,7 @@ import { RunOfShow, SCENE_ICON, SCENE_NAME, ScreenPreview } from './parts'
 export default function ControlPage() {
   useTimerSounds('control')
   useBackgroundMusic('control')
+  useVerdictSound('control')
   const game = useStore((s) => s.game)
   const scores = useStore((s) => s.scores)
   const show = useStore((s) => s.show)
@@ -432,6 +434,27 @@ function WheelCard() {
           )}
         </div>
       </div>
+      <div className="mt-3 flex flex-wrap gap-1" aria-hidden="true">
+        {Array.from({ length: wheelSectorCount(stage) }, (_, i) => {
+          const free = i < items.length && !played.includes(i)
+          const isTarget = target === i
+          return (
+            <span
+              key={i}
+              title={i < items.length ? `სექტორი ${i + 1}` : 'ცარიელი'}
+              className={`size-3 rounded-[3px] ${
+                isTarget
+                  ? 'bg-brass-300'
+                  : free
+                    ? 'bg-brass-400/45'
+                    : i < items.length
+                      ? 'bg-ink-600'
+                      : 'ring-1 ring-ink-700 ring-inset'
+              }`}
+            />
+          )
+        })}
+      </div>
       {it && block && (
         <p className="mt-3 text-[14px] text-stone-300">
           {state === 'spinning' ? 'ისარი გაჩერდება: ' : 'ამოვიდა: '}
@@ -459,28 +482,81 @@ function FinalScoreCard() {
   const at = positionIn(seq, show)
   const { experts, viewers } = finalScore(stage, scores, answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at))
   const teamId = stage.teamIds[0]
-  const row = (label: string, value: number, id: string | undefined) => (
-    <div className="flex items-center gap-2">
-      <span className="flex-1 truncate text-[13.5px] font-semibold text-stone-300">{label}</span>
-      <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, -1)} aria-label={`${label}: −1`}>
-        <Minus className="size-4" aria-hidden />
-      </Button>
-      <span className="num w-10 text-center text-3xl leading-none text-brass">{value}</span>
-      <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, 1)} aria-label={`${label}: +1`}>
-        <Plus className="size-4" aria-hidden />
-      </Button>
-    </div>
-  )
+  const block = getBlock(game, show.stageId, show.blockId)
+  const q = block?.questions[show.qIndex]
+  const onQuestion = (show.scene === 'question' || show.scene === 'answer') && !!q && !!block
+  const marked = !!(teamId && q && scores.marks[stage.id]?.[q.id]?.[teamId])
+  const sounds = soundsOf(game)
+  const noSound = !sounds.correct.some((x) => x.trim()) && !sounds.wrong.some((x) => x.trim())
+
+  const side = (which: 'experts' | 'viewers', label: string, value: number, id: string | undefined) => {
+    const warm = which === 'experts'
+    return (
+      <div
+        className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 ${warm ? 'border-brass-400/35 bg-brass-400/[0.06]' : 'border-azure-400/35 bg-azure-400/[0.06]'}`}
+      >
+        <span className="line-clamp-2 min-h-8 text-center text-[12px] leading-tight font-semibold text-stone-300">{label}</span>
+        <span className={`num text-[34px] leading-none ${warm ? 'text-brass-300' : 'text-azure-300'}`}>{value}</span>
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, -1)} aria-label={`${label}: −1`}>
+            <Minus className="size-4" aria-hidden />
+          </Button>
+          <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, 1)} aria-label={`${label}: +1`}>
+            <Plus className="size-4" aria-hidden />
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Card className="p-4">
       <SectionTitle aside={<Button size="sm" variant="ghost" onClick={() => showScene('results')}>ეკრანზე</Button>}>ანგარიში</SectionTitle>
-      <div className="flex flex-col gap-2">
-        {row(stage.expertsLabel?.trim() || EXPERTS_LABEL, experts, teamId)}
-        {row(stage.viewersLabel?.trim() || VIEWERS_LABEL, viewers, VIEWERS_ID)}
+      <div className="grid grid-cols-2 gap-2">
+        {side('experts', stage.expertsLabel?.trim() || EXPERTS_LABEL, experts, teamId)}
+        {side('viewers', stage.viewersLabel?.trim() || VIEWERS_LABEL, viewers, VIEWERS_ID)}
       </div>
-      <p className="mt-3 text-[12.5px] leading-relaxed text-stone-400">
-        მონიშნეთ სწორი პასუხი ქვემოთ — თუ არ მონიშნავთ, პასუხის ჩვენების შემდეგ ქულა ტელემაყურებლებს ერიცხებათ. +/− ხელით შესწორებაა.
-      </p>
+
+      {onQuestion ? (
+        <>
+          <p className="mt-4 flex items-center justify-between gap-2 text-[12.5px] text-stone-400">
+            <span>
+              კითხვა <span className="num text-parchment-100">{questionNumber(stage, block.id, show.qIndex)}</span> — ვის ერგება ქულა?
+            </span>
+            <span className={`font-semibold ${marked ? 'text-sage-400' : 'text-stone-400'}`}>{marked ? 'სწორი' : 'არ არის მონიშნული'}</span>
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Button
+              variant="success"
+              size="lg"
+              onClick={() => {
+                unlockAudio()
+                callVerdict('experts')
+              }}
+            >
+              <Check className="size-5" strokeWidth={3} aria-hidden /> სწორია
+            </Button>
+            <Button
+              variant="danger"
+              size="lg"
+              onClick={() => {
+                unlockAudio()
+                callVerdict('viewers')
+              }}
+            >
+              <X className="size-5" strokeWidth={3} aria-hidden /> არასწორია
+            </Button>
+          </div>
+          <p className="mt-2 text-[12px] leading-relaxed text-stone-400">
+            ღილაკი ანგარიშსაც ასწორებს, ეკრანზე ნიშანს აჩენს და საუნდს რთავს.
+            {noSound && ' საუნდის ბმული ან mp3 — რედაქტორი → ზოგადი → «მუსიკა და საუნდები»; მანამდე მოკლე სიგნალი ისმის.'}
+          </p>
+        </>
+      ) : (
+        <p className="mt-3 text-[12.5px] leading-relaxed text-stone-400">
+          მონიშნეთ სწორი პასუხი ქვემოთ — თუ არ მონიშნავთ, პასუხის ჩვენების შემდეგ ქულა ტელემაყურებლებს ერიცხებათ. +/− ხელით შესწორებაა.
+        </p>
+      )}
     </Card>
   )
 }

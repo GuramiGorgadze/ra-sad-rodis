@@ -25,6 +25,10 @@ export const DEFAULT_SOUNDS: SoundSettings = {
     'https://www.youtube.com/watch?v=k96UFCx-pMQ',
   ],
   wheel: ['https://www.youtube.com/watch?v=h-28GKqBI8E'],
+  // Left empty on purpose: paste your own link or upload an mp3 in the editor.
+  // Until then a short synthesised chime / buzz is used instead.
+  correct: [''],
+  wrong: [''],
 }
 
 export const soundsOf = (g: Game): SoundSettings => ({ ...DEFAULT_SOUNDS, ...(g.settings.sounds ?? {}) })
@@ -135,6 +139,8 @@ export function usedMediaIds(game: Game): string[] {
         if (isFile(q.answerVideo)) ids.add(q.answerVideo)
       }
   const s = game.settings.sounds
-  if (s) for (const v of [...s.intro, ...s.answer, ...s.wheel]) if (isFile(v)) ids.add(v.trim())
+  if (s)
+    for (const v of [...s.intro, ...s.answer, ...s.wheel, ...(s.correct ?? []), ...(s.wrong ?? [])])
+      if (isFile(v)) ids.add(v.trim())
   return [...ids]
 }

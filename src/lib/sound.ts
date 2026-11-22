@@ -3,6 +3,7 @@
  *  gong()    – start of the discussion minute
  *  warning() – 10 seconds left
  *  finish()  – time is up
+ *  correct() / wrong() – the final's verdict, when no sound file is set up
  */
 let ctx: AudioContext | null = null
 
@@ -91,6 +92,34 @@ export function warning(volume = 0.8) {
   const t = c.currentTime + 0.02
   tone(880, t, 0.35, 0.35, 'triangle', out)
   tone(1760, t, 0.25, 0.06, 'sine', out)
+}
+
+/** Rising major triad — the point goes to the experts. Fallback when no file is set. */
+export function correct(volume = 0.8) {
+  const c = ac()
+  if (!c) return
+  const out = master(volume)
+  const t = c.currentTime + 0.02
+  // C6 – E6 – G6, then the octave together
+  ;[523.25, 659.25, 783.99].forEach((f, i) => {
+    tone(f, t + i * 0.1, 0.5, 0.3, 'triangle', out)
+    tone(f * 2, t + i * 0.1, 0.3, 0.05, 'sine', out)
+  })
+  tone(1046.5, t + 0.34, 1.1, 0.22, 'triangle', out)
+  tone(1567.98, t + 0.34, 0.9, 0.08, 'sine', out)
+}
+
+/** Two falling buzzes — the point goes to the viewers. Fallback when no file is set. */
+export function wrong(volume = 0.8) {
+  const c = ac()
+  if (!c) return
+  const out = master(volume)
+  const t = c.currentTime + 0.02
+  ;[0, 0.26].forEach((dt, i) => {
+    const f = i === 0 ? 196 : 155.56
+    tone(f, t + dt, i === 1 ? 0.75 : 0.24, 0.3, 'sawtooth', out)
+    tone(f * 1.5, t + dt, i === 1 ? 0.5 : 0.18, 0.07, 'triangle', out)
+  })
 }
 
 export function finish(volume = 0.8) {
