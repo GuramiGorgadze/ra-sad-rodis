@@ -1,4 +1,4 @@
-import type { Block, BlockKind, Game, Question, Scores, Show, Stage, Team } from './types'
+import type { Block, BlockKind, Game, Question, Scores, Show, SoundSettings, Stage, Team } from './types'
 
 export function uid(prefix = ''): string {
   return prefix + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
@@ -16,6 +16,24 @@ export const KIND_DEFAULTS: Record<BlockKind, { count: number; timer: number }> 
   superblitz: { count: 3, timer: 20 },
 }
 
+export const DEFAULT_SOUNDS: SoundSettings = {
+  intro: ['https://www.youtube.com/watch?v=MX4PNlPbKPQ'],
+  answer: [
+    'https://www.youtube.com/watch?v=ZXCtJ0Eqymc',
+    'https://www.youtube.com/watch?v=J-6KJVCOnSE',
+    'https://www.youtube.com/watch?v=JaZq-d7khgk',
+    'https://www.youtube.com/watch?v=k96UFCx-pMQ',
+  ],
+  wheel: ['https://www.youtube.com/watch?v=h-28GKqBI8E'],
+}
+
+export const soundsOf = (g: Game): SoundSettings => ({ ...DEFAULT_SOUNDS, ...(g.settings.sounds ?? {}) })
+
+export const WHEEL_DEFAULT = { min: 30, max: 45 }
+
+export const EXPERTS_LABEL = 'მოაზროვნეები'
+export const VIEWERS_LABEL = 'ტელემაყურებლები'
+
 export function makeQuestion(timer = 60): Question {
   return {
     id: uid('q'),
@@ -23,6 +41,7 @@ export function makeQuestion(timer = 60): Question {
     image: null,
     answerText: '',
     answerImage: null,
+    answerVideo: null,
     comment: '',
     points: 1,
     timer,
@@ -54,16 +73,21 @@ export function makeDefaultGame(): Game {
       volume: 0.8,
       stepwiseResults: false,
       breakMinutes: 10,
+      musicOn: true,
+      musicVolume: 0.6,
+      sounds: structuredClone(DEFAULT_SOUNDS),
+      wheelMin: WHEEL_DEFAULT.min,
+      wheelMax: WHEEL_DEFAULT.max,
     },
     teams,
     stages: [
       makeStage('პირველი დღე', teams, [makeBlock('regular', 'ტური 1')]),
       makeStage('მეორე დღე', teams.slice(0, 4), [makeBlock('regular', 'ტური 1')]),
-      makeStage('ფინალი', teams.slice(0, 1), [
+      { ...makeStage('ფინალი', teams.slice(0, 1), [
         makeBlock('regular', 'ძირითადი ტური'),
         makeBlock('blitz'),
         makeBlock('superblitz'),
-      ]),
+      ]), format: 'final' },
     ],
   }
 }
@@ -98,3 +122,19 @@ export function mt(s: string): string {
 
 /** "1 კითხვა", "10 კითხვა" — Georgian nouns stay singular after numerals. */
 export const qCount = (n: number) => `${n} კითხვა`
+
+/** Every uploaded file the game uses: pictures, answer videos and sound files. */
+export function usedMediaIds(game: Game): string[] {
+  const ids = new Set<string>()
+  const isFile = (v: string | null | undefined): v is string => !!v && !/^https?:\/\//i.test(v.trim())
+  for (const st of game.stages)
+    for (const b of st.blocks)
+      for (const q of b.questions) {
+        if (q.image) ids.add(q.image)
+        if (q.answerImage) ids.add(q.answerImage)
+        if (isFile(q.answerVideo)) ids.add(q.answerVideo)
+      }
+  const s = game.settings.sounds
+  if (s) for (const v of [...s.intro, ...s.answer, ...s.wheel]) if (isFile(v)) ids.add(v.trim())
+  return [...ids]
+}

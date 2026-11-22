@@ -5,6 +5,7 @@ import {
   ImageIcon,
   Layers,
   ListChecks,
+  RotateCw,
   Square,
   TriangleAlert,
   Trophy,
@@ -28,6 +29,7 @@ export const SCENE_ICON: Record<Scene, LucideIcon> = {
   results: Trophy,
   break: Coffee,
   blank: Square,
+  wheel: RotateCw,
 }
 
 export const SCENE_NAME: Record<Scene, string> = {
@@ -40,6 +42,7 @@ export const SCENE_NAME: Record<Scene, string> = {
   results: 'შედეგები',
   break: 'შესვენება',
   blank: 'შავი ეკრანი',
+  wheel: 'ბზრიალა',
 }
 
 /** Live, scaled copy of the projector screen. */
@@ -69,8 +72,9 @@ export function ScreenPreview({ className = '' }: { className?: string }) {
 /** Ordered list of every slide; click to jump. */
 export function RunOfShow() {
   const game = useStore((s) => s.game)
+  const scores = useStore((s) => s.scores)
   const show = useStore((s) => s.show)
-  const seq = useMemo(() => buildSequence(game), [game])
+  const seq = useMemo(() => buildSequence(game, scores), [game, scores])
   const { index: cur, exact } = useMemo(() => currentIndex(seq), [seq, show])
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -101,8 +105,8 @@ export function RunOfShow() {
               const Icon = SCENE_ICON[step.scene]
               const q = getBlock(game, step.stageId, step.blockId)?.questions[step.qIndex]
               const isCur = i === cur
-              const warnAnswer = step.scene === 'answer' && q && !q.answerText.trim() && !q.answerImage
-              const hasPic = (step.scene === 'question' && q?.image) || (step.scene === 'answer' && q?.answerImage)
+              const warnAnswer = step.scene === 'answer' && q && !q.answerText.trim() && !q.answerImage && !q.answerVideo
+              const hasPic = (step.scene === 'question' && q?.image) || (step.scene === 'answer' && (q?.answerImage || q?.answerVideo))
               const block = getBlock(game, step.stageId, step.blockId)
               const showBlockHeader =
                 step.blockId &&

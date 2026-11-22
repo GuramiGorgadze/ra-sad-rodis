@@ -25,6 +25,10 @@ import { gong } from '../lib/sound'
 import { updateGame, useStore } from '../lib/store'
 import type { AnswerMode, Block, BlockKind, Game, Question, Stage } from '../lib/types'
 import { ImageDrop } from './ImageDrop'
+import { SoundsCard, VideoField } from './MediaFields'
+import { resetWheel } from '../lib/store'
+import { EXPERTS_LABEL, VIEWERS_LABEL } from '../lib/defaults'
+import type { StageFormat } from '../lib/types'
 
 type Section = { kind: 'general' } | { kind: 'teams' } | { kind: 'stage'; id: string }
 
@@ -51,7 +55,7 @@ export default function EditorPage() {
           <p className="mt-4 mb-1 px-3 font-display text-[11px] font-semibold tracking-[0.18em] text-stone-400">ᲔᲢᲐᲞᲔᲑᲘ</p>
           {game.stages.map((s) => {
             const total = s.blocks.reduce((n, b) => n + b.questions.length, 0)
-            const filled = s.blocks.reduce((n, b) => n + b.questions.filter((q) => q.answerText.trim() || q.answerImage).length, 0)
+            const filled = s.blocks.reduce((n, b) => n + b.questions.filter((q) => q.answerText.trim() || q.answerImage || q.answerVideo).length, 0)
             return (
               <button key={s.id} className={navItem(sec.kind === 'stage' && sec.id === s.id)} onClick={() => setSec({ kind: 'stage', id: s.id })}>
                 <Layers className="size-4 text-brass-400" aria-hidden />
@@ -148,6 +152,7 @@ function GeneralSection() {
             შედეგები სათითაოდ — ბოლო ადგილიდან პირველისკენ
           </label>
         </Card>
+        <SoundsCard />
         <OnlineCard />
         <Card className="p-5 xl:col-span-2">
           <SectionTitle>ფაილები</SectionTitle>
@@ -413,6 +418,45 @@ function StageSection({ stage, onDeleted }: { stage: Stage; onDeleted: () => voi
         </Card>
       </div>
 
+      <Card className="mb-6 p-5">
+        <SectionTitle
+          aside={
+            stage.format === 'final' ? (
+              <Button size="sm" variant="ghost" onClick={() => confirm('ბზრიალა თავიდან დაიწყოს? ყველა სექტორი ისევ თავისუფალი გახდება.') && resetWheel(stage.id)}>
+                ბზრიალას განულება
+              </Button>
+            ) : undefined
+          }
+        >
+          ეტაპის ფორმატი
+        </SectionTitle>
+        <Segmented<StageFormat>
+          value={stage.format ?? 'standard'}
+          onChange={(v) => patchStage(stage.id, (s) => (s.format = v))}
+          options={[
+            { value: 'standard', label: 'ჩვეულებრივი' },
+            { value: 'final', label: 'ფინალი · ბზრიალა + ანგარიში' },
+          ]}
+        />
+        {stage.format === 'final' && (
+          <>
+            <p className="mt-3 max-w-4xl text-[13px] leading-relaxed text-stone-400">
+              ბზრიალაზე 12 სექტორია: თითო ჩვეულებრივი კითხვა და მთლიანი ბლიცი / სუპერბლიცი თითო სექტორია. კითხვას ბზრიალა ირჩევს;
+              თუ ისარი უკვე ნათამაშევ სექტორზე გაჩერდება, მიდის შემდეგი თავისუფალი (საათის ისრის მიმართულებით). ანგარიში ჩანს ფორმატით
+              «მოაზროვნეები : ტელემაყურებლები» — ქულა ავტომატურად ითვლება მონიშნული სწორი პასუხებით.
+            </p>
+            <div className="mt-4 grid max-w-2xl gap-4 sm:grid-cols-2">
+              <Field label="მარცხენა მხარე">
+                <Input value={stage.expertsLabel ?? ''} placeholder={EXPERTS_LABEL} onChange={(e) => patchStage(stage.id, (s) => (s.expertsLabel = e.target.value))} />
+              </Field>
+              <Field label="მარჯვენა მხარე">
+                <Input value={stage.viewersLabel ?? ''} placeholder={VIEWERS_LABEL} onChange={(e) => patchStage(stage.id, (s) => (s.viewersLabel = e.target.value))} />
+              </Field>
+            </div>
+          </>
+        )}
+      </Card>
+
       <div className="flex flex-col gap-6">
         {stage.blocks.map((b, bi) => (
           <BlockEditor key={b.id} stage={stage} block={b} index={bi} />
@@ -523,7 +567,7 @@ function BlockEditor({ stage, block, index }: { stage: Stage; block: Block; inde
 function QuestionEditor({ stage, block, q, index }: { stage: Stage; block: Block; q: Question; index: number }) {
   const set = (patch: Partial<Question>) => patchQuestion(stage.id, block.id, q.id, patch)
   const num = questionNumber(stage, block.id, index)
-  const ready = !!(q.answerText.trim() || q.answerImage)
+  const ready = !!(q.answerText.trim() || q.answerImage || q.answerVideo)
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-900/70 p-4">
       <div className="mb-3 flex items-center gap-3">
@@ -568,7 +612,7 @@ function QuestionEditor({ stage, block, q, index }: { stage: Stage; block: Block
             variant="ghost"
             aria-label={`კითხვა ${num} — წაშლა`}
             onClick={() => {
-              const hasContent = q.hostText || q.answerText || q.image || q.answerImage || q.comment
+              const hasContent = q.hostText || q.answerText || q.image || q.answerImage || q.comment || q.answerVideo
               if (hasContent && !confirm(`წაიშალოს კითხვა ${num}?`)) return
               patchBlock(stage.id, block.id, (b) => (b.questions = b.questions.filter((x) => x.id !== q.id)))
             }}
@@ -602,6 +646,7 @@ function QuestionEditor({ stage, block, q, index }: { stage: Stage; block: Block
               className="h-full"
             />
           </div>
+          <VideoField value={q.answerVideo} onChange={(v) => set({ answerVideo: v })} />
         </div>
       </div>
     </div>

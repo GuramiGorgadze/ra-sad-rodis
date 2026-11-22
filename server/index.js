@@ -72,10 +72,13 @@ api.put('/scores', async (req, res) => {
   res.json({ rev: await storage.saveScores(req.body.scores) })
 })
 
-api.put('/images/:id', express.raw({ type: () => true, limit: '12mb' }), async (req, res) => {
+// pictures, and audio / video files for sounds and answers (MongoDB keeps at most ~15 MB per file)
+const MEDIA_LIMIT = storage.kind === 'mongo' ? '15mb' : '300mb'
+const MEDIA_TYPE = /^(image|audio|video)\//
+api.put('/images/:id', express.raw({ type: () => true, limit: MEDIA_LIMIT }), async (req, res) => {
   const { id } = req.params
   const type = req.get('content-type') ?? ''
-  if (!ID_RE.test(id) || !type.startsWith('image/') || !req.body?.length) return res.status(400).json({ error: 'bad-image' })
+  if (!ID_RE.test(id) || !MEDIA_TYPE.test(type) || !req.body?.length) return res.status(400).json({ error: 'bad-image' })
   await storage.putImage(id, type, req.body)
   res.json({ ok: true })
 })

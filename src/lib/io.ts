@@ -1,4 +1,4 @@
-import { emptyScores, makeBlock, makeDefaultGame } from './defaults'
+import { emptyScores, makeBlock, makeDefaultGame, usedMediaIds } from './defaults'
 import { allImageIds, blobToDataUrl, clearImages, dataUrlToBlob, deleteImage, getImage, putImage } from './media'
 import { replaceAll, useStore } from './store'
 import type { Game, Scores } from './types'
@@ -12,16 +12,7 @@ interface BackupFile {
   media: Record<string, string>
 }
 
-function usedImageIds(game: Game) {
-  const ids = new Set<string>()
-  for (const st of game.stages)
-    for (const b of st.blocks)
-      for (const q of b.questions) {
-        if (q.image) ids.add(q.image)
-        if (q.answerImage) ids.add(q.answerImage)
-      }
-  return ids
-}
+const usedImageIds = (game: Game) => new Set(usedMediaIds(game))
 
 export async function exportBackup() {
   const { game, scores } = useStore.getState()

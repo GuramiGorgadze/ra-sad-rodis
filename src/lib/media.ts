@@ -94,6 +94,18 @@ export async function addImageFile(file: Blob): Promise<string> {
   return putImage(await prepareImage(file))
 }
 
+/** Audio or video file, stored as is (same storage as the pictures). */
+export async function addMediaFile(file: Blob): Promise<string> {
+  const id = uid('m')
+  try {
+    return await putImage(file, id)
+  } catch (e) {
+    // the server refused it (too big) — remove the local copy as well
+    await tx('readwrite', (s) => s.delete(id)).catch(() => {})
+    throw e
+  }
+}
+
 /* ───────────── object-URL cache + hook ───────────── */
 
 const urlCache = new Map<string, string>()

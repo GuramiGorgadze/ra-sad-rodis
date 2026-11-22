@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import { emptyScores, idleTimer, makeDefaultGame, makeDefaultShow } from './defaults'
-import { buildSequence, findStep, getBlock, getStage, stepKey, type Step } from './sequence'
+import { emptyScores, idleTimer, makeDefaultGame, makeDefaultShow, WHEEL_DEFAULT } from './defaults'
+import { buildSequence, findStep, getBlock, getStage, isFinalStage, stepKey, wheelItems, wheelPlayed, wheelSectorCount, type Step } from './sequence'
 import type { Game, ID, Scores, Show } from './types'
 
 /*
@@ -118,7 +118,8 @@ export function replaceAll(game: Game, scores: Scores) {
 /* ───────────── navigation ───────────── */
 
 export function sequence(): Step[] {
-  return buildSequence(useStore.getState().game)
+  const { game, scores } = useStore.getState()
+  return buildSequence(game, scores)
 }
 
 function questionTimer(stageId: ID | null, blockId: ID | null, qIndex: number) {
@@ -161,8 +162,14 @@ export function currentIndex(seq = sequence()) {
 }
 
 export function next() {
-  const seq = sequence()
   const { show, game } = useStore.getState()
+  // the wheel: first press spins it, the press after it has stopped moves on
+  if (show.scene === 'wheel' && !show.quick) {
+    const state = wheelState()
+    if (state === 'ready') return spinWheel()
+    if (state === 'spinning') return
+  }
+  const seq = sequence()
   // reveal results row by row first
   if (show.scene === 'results' && show.reveal >= 0) {
     const stage = getStage(game, show.stageId)
@@ -269,4 +276,88 @@ export function bumpAdjust(stageId: ID, teamId: ID, delta: number) {
     s.adjust[stageId][teamId] = (s.adjust[stageId][teamId] ?? 0) + delta
     if (s.adjust[stageId][teamId] === 0) delete s.adjust[stageId][teamId]
   })
+}
+
+/* ───────────── the wheel (final stage) ───────────── */
+
+/** 'ready' — not spun yet for this step, 'spinning', 'done' — stopped, 'none' — not on a wheel step. */
+export function wheelState(now = Date.now()): 'none' | 'ready' | 'spinning' | 'done' {
+  const { show, scores } = useStore.getState()
+  if (show.scene !== 'wheel' || !show.stageId) return 'none'
+  const played = wheelPlayed(scores, show.stageId)
+  if (show.qIndex >= played.length) return 'ready'
+  const w = show.wheel
+  if (w && w.stageId === show.stageId && w.round === show.qIndex && now < w.startAt + w.duration) return 'spinning'
+  return 'done'
+}
+
+export function spinWheel() {
+  const { game, scores, show } = useStore.getState()
+  const stage = getStage(game, show.stageId)
+  if (show.scene !== 'wheel' || !stage || !isFinalStage(stage)) return
+  const played = wheelPlayed(scores, stage.id)
+  if (show.qIndex < played.length) return
+  const items = wheelItems(stage)
+  const n = wheelSectorCount(stage)
+  if (played.length >= items.length) return
+  const min = Math.max(3, game.settings.wheelMin ?? WHEEL_DEFAULT.min)
+  const max = Math.max(min, game.settings.wheelMax ?? WHEEL_DEFAULT.max)
+  const duration = Math.round((min + Math.random() * (max - min)) * 1000)
+  const land = Math.floor(Math.random() * n)
+  let target = land
+  for (let k = 0; k < n; k++) {
+    const i = (land + k) % n
+    if (i < items.length && !played.includes(i)) {
+      target = i
+      break
+    }
+  }
+  const from = show.wheel?.to ?? 0
+  const seg = 360 / n
+  const want = (land + 0.18 + Math.random() * 0.64) * seg
+  const base = ((from % 360) + 360) % 360
+  const turns = Math.max(6, Math.round((duration / 1000) * 0.55))
+  const to = from + turns * 360 + ((want - base + 360) % 360)
+  updateScores((s) => {
+    s.wheel ??= {}
+    s.wheel[stage.id] = [...played, target]
+  })
+  setShow({
+    wheel: { id: (show.wheel?.id ?? 0) + 1, stageId: stage.id, round: show.qIndex, startAt: Date.now() + 250, duration, from, to, land, target },
+  })
+}
+
+/** Stop the arrow right away (it jumps to where it would have stopped). */
+export function finishSpin() {
+  const w = useStore.getState().show.wheel
+  if (!w) return
+  setShow({ wheel: { ...w, startAt: Date.now() - w.duration } })
+}
+
+/** Take back the last spin of this step (the sector becomes free again). */
+export function undoSpin() {
+  const { show, scores } = useStore.getState()
+  if (show.scene !== 'wheel' || !show.stageId) return
+  const played = wheelPlayed(scores, show.stageId)
+  if (played.length !== show.qIndex + 1) return
+  updateScores((s) => {
+    s.wheel ??= {}
+    s.wheel[show.stageId!] = played.slice(0, -1)
+  })
+  const w = show.wheel
+  if (w && w.round === show.qIndex) setShow({ wheel: { ...w, to: w.from, startAt: 0, duration: 0 } })
+}
+
+/** Start the wheel of a stage from scratch. */
+export function resetWheel(stageId: string) {
+  updateScores((s) => {
+    if (s.wheel) delete s.wheel[stageId]
+  })
+}
+
+/* ───────────── answer video ───────────── */
+
+export function videoCommand(action: 'play' | 'pause' | 'restart') {
+  const v = useStore.getState().show.video
+  setShow({ video: { rev: (v?.rev ?? 0) + 1, action } })
 }

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { makeDefaultShow } from './defaults'
+import { makeDefaultShow, usedMediaIds } from './defaults'
 import { applyRemote, isRemoteUpdate, setShow, useStore } from './store'
 import type { Game, Scores } from './types'
 
@@ -80,8 +80,19 @@ export async function uploadImage(id: string, blob: Blob) {
     })
     setPendingImages(pendingImages().filter((x) => x !== id))
   } catch (e) {
+    // too big for the server: keep it only on this computer, don't retry forever
+    if (e instanceof Error && e.message === '413') {
+      useCloud.setState({ status: 'error' })
+      throw new TooBigError()
+    }
     setPendingImages([...pendingImages(), id])
     if (!(e instanceof AuthError)) useCloud.setState({ status: 'error' })
+  }
+}
+
+export class TooBigError extends Error {
+  constructor() {
+    super('ფაილი ძალიან დიდია ონლაინ შესანახად (მაქს. 15 მბ) — გამოიყენეთ YouTube ბმული ან შეკუმშეთ ვიდეო')
   }
 }
 
@@ -102,22 +113,13 @@ export async function removeAllImagesOnline() {
   if (isCloud()) await api('/images', { method: 'DELETE' }).catch(() => {})
 }
 
-function usedImageIds(game: Game) {
-  const ids: string[] = []
-  for (const st of game.stages)
-    for (const b of st.blocks)
-      for (const q of b.questions) {
-        if (q.image) ids.push(q.image)
-        if (q.answerImage) ids.push(q.answerImage)
-      }
-  return ids
-}
+const usedImageIds = (game: Game) => usedMediaIds(game)
 
 async function flushPendingImages() {
   const { getImage } = await import('./media')
   for (const id of pendingImages()) {
     const blob = await getImage(id, { localOnly: true })
-    if (blob) await uploadImage(id, blob)
+    if (blob) await uploadImage(id, blob).catch(() => {})
     else setPendingImages(pendingImages().filter((x) => x !== id))
   }
 }
@@ -168,7 +170,7 @@ async function pull(initial: boolean) {
       const { getImage } = await import('./media')
       for (const id of usedImageIds(useStore.getState().game)) {
         const blob = await getImage(id, { localOnly: true })
-        if (blob) await uploadImage(id, blob)
+        if (blob) await uploadImage(id, blob).catch(() => {})
       }
       await push('game')
       await push('scores')

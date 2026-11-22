@@ -15,6 +15,8 @@ export interface Question {
   answerImage: ID | null
   /** Optional explanation shown under the answer. */
   comment: string
+  /** Video for the answer: an uploaded file (media id) or a link (YouTube or direct .mp4). */
+  answerVideo?: string | null
   points: number
   /** Seconds for the discussion timer. */
   timer: number
@@ -31,6 +33,9 @@ export interface Block {
 
 export type AnswerMode = 'each' | 'end'
 
+/** 'final' — one team against the viewers (scoreboard like on TV) with the spinning wheel. */
+export type StageFormat = 'standard' | 'final'
+
 export interface Stage {
   id: ID
   title: string
@@ -38,6 +43,20 @@ export interface Stage {
   /** 'each' — answer right after every question; 'end' — all answers after the block. */
   answerMode: AnswerMode
   blocks: Block[]
+  format?: StageFormat
+  /** Labels on the final scoreboard. */
+  expertsLabel?: string
+  viewersLabel?: string
+}
+
+/** A sound source: a link (YouTube or a direct audio file) or an uploaded file (media id). */
+export interface SoundSettings {
+  /** Plays until the first question of a stage is asked. */
+  intro: string[]
+  /** Played in turn from an answer until the next question. */
+  answer: string[]
+  /** Plays while the wheel spins. */
+  wheel: string[]
 }
 
 export interface Settings {
@@ -48,6 +67,13 @@ export interface Settings {
   /** Results reveal row by row (last place first) with the Next button. */
   stepwiseResults: boolean
   breakMinutes: number
+  /** Background music (intro / after answers / wheel). */
+  musicOn?: boolean
+  musicVolume?: number
+  sounds?: SoundSettings
+  /** Wheel spin length range in seconds. */
+  wheelMin?: number
+  wheelMax?: number
 }
 
 export interface Game {
@@ -62,6 +88,8 @@ export interface Scores {
   marks: Record<ID, Record<ID, Record<ID, boolean>>>
   /** Manual +/- adjustments per stage per team. */
   adjust: Record<ID, Record<ID, number>>
+  /** wheel[stageId] = wheel items (sector numbers − 1) in the order they were played. */
+  wheel?: Record<ID, number[]>
 }
 
 export type Scene =
@@ -74,6 +102,7 @@ export type Scene =
   | 'results'
   | 'break'
   | 'blank'
+  | 'wheel'
 
 export interface TimerState {
   /** Increments every time a timer is (re)started — used to trigger sounds once. */
@@ -96,4 +125,25 @@ export interface Show {
   breakEndsAt: number | null
   /** true while a quick screen (results, blank…) is shown outside the run of show */
   quick?: boolean
+  /** Last spin of the wheel (the arrow rests at `to` afterwards). */
+  wheel?: WheelSpin | null
+  /** Commands for the answer video, sent from the control panel. */
+  video?: { rev: number; action: 'play' | 'pause' | 'restart' } | null
+}
+
+export interface WheelSpin {
+  id: number
+  stageId: ID
+  /** Wheel step (round) this spin belongs to. */
+  round: number
+  startAt: number
+  /** ms */
+  duration: number
+  /** Arrow angle in degrees, 0 = top, clockwise. */
+  from: number
+  to: number
+  /** Sector the arrow stopped on. */
+  land: number
+  /** Sector that is played (the next free one clockwise when `land` was already played). */
+  target: number
 }

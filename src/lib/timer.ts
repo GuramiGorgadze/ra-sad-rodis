@@ -50,12 +50,19 @@ export function formatClock(ms: number) {
  * allowed). If no control panel is open, the projector window plays them.
  * ───────────────────────────────────────────── */
 
-type Role = 'control' | 'screen' | 'preview'
+export type SoundRole = 'control' | 'screen' | 'preview'
+type Role = SoundRole
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('rsr-presence') : null
 let lastControlSeen = 0
 channel?.addEventListener('message', (e) => {
   if (e.data?.role === 'control') lastControlSeen = Date.now()
 })
+
+/** Exactly one window makes sound: the control panel if one is open, otherwise the projector. */
+export function isSoundLeader(role: Role, now = Date.now()) {
+  if (role === 'preview') return false
+  return role === 'control' || now - lastControlSeen > 2500
+}
 
 export function useTimerSounds(role: Role) {
   const played = useRef({ id: -1, start: true, warn: true, end: true })

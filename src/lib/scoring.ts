@@ -41,3 +41,29 @@ export function standings(game: Game, scores: Scores, stageId: ID | null): Stand
   })
   return rows
 }
+
+/* ───────────── final stage: experts vs viewers ───────────── */
+
+export const VIEWERS_ID = '__viewers'
+
+/**
+ * Score of the final: one point per regular question, one per whole blitz / superblitz
+ * (experts get it only when every question of the block was answered correctly).
+ * Only questions whose answer has already been shown (`answered`) count.
+ */
+export function finalScore(stage: Stage, scores: Scores, answered: Set<ID>) {
+  const teamId = stage.teamIds[0]
+  const marks = scores.marks[stage.id] ?? {}
+  const ok = (qid: ID) => !!(teamId && marks[qid]?.[teamId])
+  let experts = 0
+  let viewers = 0
+  for (const b of stage.blocks) {
+    if (b.kind === 'regular') {
+      for (const q of b.questions) if (answered.has(q.id)) ok(q.id) ? experts++ : viewers++
+    } else if (b.questions.length && b.questions.every((q) => answered.has(q.id))) {
+      b.questions.every((q) => ok(q.id)) ? experts++ : viewers++
+    }
+  }
+  const adj = scores.adjust[stage.id] ?? {}
+  return { experts: experts + (teamId ? (adj[teamId] ?? 0) : 0), viewers: viewers + (adj[VIEWERS_ID] ?? 0) }
+}

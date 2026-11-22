@@ -1,11 +1,20 @@
-import { Check, ChevronLeft, ChevronRight, Coffee, ImageIcon, Pause, Play, Plus, RotateCcw, Square, Trophy, Type, Users, Volume2, VolumeX, ListChecks } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Caps, Kbd } from '../components/bits'
 import { AppHeader, Button, Card, SectionTitle } from '../components/ui'
 import { StoredImage } from '../components/bits'
-import { buildSequence, getBlock, getStage, questionNumber } from '../lib/sequence'
+import { answeredUpTo, buildSequence, getBlock, getStage, isFinalStage, positionIn, questionNumber, wheelItems, wheelPlayed } from '../lib/sequence'
+import { finalScore, VIEWERS_ID } from '../lib/scoring'
+import { setMusicPaused, useBackgroundMusic, useMusic } from '../lib/music'
+import { EXPERTS_LABEL, VIEWERS_LABEL } from '../lib/defaults'
 import {
   addTime,
+  bumpAdjust,
+  finishSpin,
+  spinWheel,
+  undoSpin,
+  videoCommand,
+  wheelState,
   currentIndex,
   next,
   pauseTimer,
@@ -28,11 +37,15 @@ import { RunOfShow, SCENE_ICON, SCENE_NAME, ScreenPreview } from './parts'
 
 export default function ControlPage() {
   useTimerSounds('control')
+  useBackgroundMusic('control')
   const game = useStore((s) => s.game)
+  const scores = useStore((s) => s.scores)
   const show = useStore((s) => s.show)
-  const seq = useMemo(() => buildSequence(game), [game])
+  const seq = useMemo(() => buildSequence(game, scores), [game, scores])
   const { index, exact } = useMemo(() => currentIndex(seq), [seq, show])
   const nextStep = exact ? seq[index + 1] : seq[index]
+  const wheel = wheelState()
+  useNow(wheel === 'spinning', 300)
 
   // keyboard shortcuts (ignored while typing)
   useEffect(() => {
@@ -56,7 +69,7 @@ export default function ControlPage() {
         const stage = getStage(game, show.stageId)
         const q = getBlock(game, show.stageId, show.blockId)?.questions[show.qIndex]
         const tid = stage?.teamIds[Number(k) - 1]
-        if (!stage || !q || !tid) return
+        if (!stage || !q || !tid || (show.scene !== 'question' && show.scene !== 'answer')) return
         setMark(stage.id, q.id, tid, !scores.marks[stage.id]?.[q.id]?.[tid])
       } else return
       e.preventDefault()
@@ -111,8 +124,10 @@ export default function ControlPage() {
             </Button>
             <Button size="xl" variant="primary" onClick={next} className="!justify-between">
               <span className="flex min-w-0 flex-col items-start leading-tight">
-                <span className="text-[12px] font-semibold opacity-70">{exact ? 'შემდეგი' : 'დაბრუნება'}</span>
-                <span className="truncate">{nextStep ? nextStep.label : 'დასასრული'}</span>
+                <span className="text-[12px] font-semibold opacity-70">{wheel === 'ready' ? 'ბზრიალა' : exact ? 'შემდეგი' : 'დაბრუნება'}</span>
+                <span className="truncate">
+                  {wheel === 'ready' ? 'დატრიალება' : wheel === 'spinning' ? 'ტრიალებს…' : nextStep ? nextStep.label : 'დასასრული'}
+                </span>
               </span>
               <span className="flex items-center gap-2">
                 <Kbd>→</Kbd>
@@ -120,12 +135,16 @@ export default function ControlPage() {
               </span>
             </Button>
           </div>
+          <WheelCard />
           <HostCard />
         </section>
 
         {/* tools */}
         <aside className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto border-l border-ink-700/70 p-4">
+          <MusicCard />
+          <VideoCard />
           <TimerCard />
+          <FinalScoreCard />
           <ScoringCard />
           <ScreenCard />
         </aside>
@@ -263,7 +282,7 @@ function ScoringCard() {
   const stage = getStage(game, show.stageId)
   const block = getBlock(game, show.stageId, show.blockId)
   const q = block?.questions[show.qIndex]
-  if (!stage || !block || !q) return null
+  if (!stage || !block || !q || show.scene === 'wheel') return null
   const num = questionNumber(stage, block.id, show.qIndex)
   const qMarks = marks[stage.id]?.[q.id] ?? {}
   const teams = stage.teamIds.map((id) => game.teams.find((t) => t.id === id)).filter(Boolean) as { id: string; name: string }[]
@@ -366,6 +385,170 @@ function ScreenCard() {
         />
         შედეგები სათითაოდ (ბოლო ადგილიდან, ღილაკით →)
       </label>
+    </Card>
+  )
+}
+
+/* ───────────── final stage: the wheel ───────────── */
+
+function WheelCard() {
+  const game = useStore((s) => s.game)
+  const show = useStore((s) => s.show)
+  const scores = useStore((s) => s.scores)
+  const w = show.wheel
+  const state = wheelState()
+  const now = useNow(state === 'spinning', 250)
+  const stage = getStage(game, show.stageId)
+  if (show.scene !== 'wheel' || !stage) return null
+  const items = wheelItems(stage)
+  const played = wheelPlayed(scores, stage.id)
+  const target = show.qIndex < played.length ? played[show.qIndex] : null
+  const it = target != null ? items[target] : null
+  const block = it ? stage.blocks.find((b) => b.id === it.blockId) : null
+  const left = w && state === 'spinning' ? Math.max(0, w.startAt + w.duration - now) : 0
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <RotateCw className={`size-6 text-brass-400 ${state === 'spinning' ? 'animate-spin' : ''}`} aria-hidden />
+        <p className="font-display text-lg font-semibold text-parchment-50">ბზრიალა {show.qIndex + 1}</p>
+        <span className="text-[13px] text-stone-400">
+          დარჩა {items.length - played.length} / {items.length}
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {state === 'ready' && (
+            <Button variant="primary" size="lg" onClick={spinWheel}>
+              <RotateCw className="size-5" aria-hidden /> დატრიალება
+            </Button>
+          )}
+          {state === 'spinning' && (
+            <Button onClick={finishSpin}>
+              <FastForward className="size-4" aria-hidden /> გაჩერება · {Math.ceil(left / 1000)} წმ
+            </Button>
+          )}
+          {state !== 'ready' && (
+            <Button variant="ghost" onClick={() => confirm('გაუქმდეს ეს დატრიალება? სექტორი ისევ თავისუფალი გახდება.') && undoSpin()}>
+              <Undo2 className="size-4" aria-hidden /> გაუქმება
+            </Button>
+          )}
+        </div>
+      </div>
+      {it && block && (
+        <p className="mt-3 text-[14px] text-stone-300">
+          {state === 'spinning' ? 'ისარი გაჩერდება: ' : 'ამოვიდა: '}
+          <span className="font-semibold text-parchment-50">
+            {it.qIndex < 0 ? block.title : `კითხვა ${target! + 1}`}
+          </span>
+          {it.qIndex >= 0 && block.questions[it.qIndex]?.answerText ? (
+            <span className="text-stone-400"> · პასუხი: {block.questions[it.qIndex].answerText}</span>
+          ) : null}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+/* ───────────── final stage: experts vs viewers ───────────── */
+
+function FinalScoreCard() {
+  const game = useStore((s) => s.game)
+  const scores = useStore((s) => s.scores)
+  const show = useStore((s) => s.show)
+  const stage = getStage(game, show.stageId)
+  if (!stage || !isFinalStage(stage)) return null
+  const seq = buildSequence(game, scores)
+  const at = positionIn(seq, show)
+  const { experts, viewers } = finalScore(stage, scores, answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at))
+  const teamId = stage.teamIds[0]
+  const row = (label: string, value: number, id: string | undefined) => (
+    <div className="flex items-center gap-2">
+      <span className="flex-1 truncate text-[13.5px] font-semibold text-stone-300">{label}</span>
+      <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, -1)} aria-label={`${label}: −1`}>
+        <Minus className="size-4" aria-hidden />
+      </Button>
+      <span className="num w-10 text-center text-3xl leading-none text-brass">{value}</span>
+      <Button size="sm" variant="ghost" disabled={!id} onClick={() => id && bumpAdjust(stage.id, id, 1)} aria-label={`${label}: +1`}>
+        <Plus className="size-4" aria-hidden />
+      </Button>
+    </div>
+  )
+  return (
+    <Card className="p-4">
+      <SectionTitle aside={<Button size="sm" variant="ghost" onClick={() => showScene('results')}>ეკრანზე</Button>}>ანგარიში</SectionTitle>
+      <div className="flex flex-col gap-2">
+        {row(stage.expertsLabel?.trim() || EXPERTS_LABEL, experts, teamId)}
+        {row(stage.viewersLabel?.trim() || VIEWERS_LABEL, viewers, VIEWERS_ID)}
+      </div>
+      <p className="mt-3 text-[12.5px] leading-relaxed text-stone-400">
+        მონიშნეთ სწორი პასუხი ქვემოთ — თუ არ მონიშნავთ, პასუხის ჩვენების შემდეგ ქულა ტელემაყურებლებს ერიცხებათ. +/− ხელით შესწორებაა.
+      </p>
+    </Card>
+  )
+}
+
+/* ───────────── answer video ───────────── */
+
+function VideoCard() {
+  const game = useStore((s) => s.game)
+  const show = useStore((s) => s.show)
+  const q = getBlock(game, show.stageId, show.blockId)?.questions[show.qIndex]
+  if (show.scene !== 'answer' || !q?.answerVideo) return null
+  const yt = /youtu/i.test(q.answerVideo)
+  return (
+    <Card className="p-4">
+      <SectionTitle>
+        <span className="flex items-center gap-2">
+          <Film className="size-4 text-brass-400" aria-hidden /> ვიდეო-პასუხი
+        </span>
+      </SectionTitle>
+      {yt ? (
+        <p className="text-[13px] text-stone-400">YouTube-ის ვიდეო ეკრანზე თავისით ირთვება. საჭიროების შემთხვევაში მართეთ პროექტორის ფანჯარაში.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          <Button onClick={() => videoCommand('play')}>
+            <Play className="size-4" aria-hidden /> დაკვრა
+          </Button>
+          <Button onClick={() => videoCommand('pause')}>
+            <Pause className="size-4" aria-hidden /> პაუზა
+          </Button>
+          <Button onClick={() => videoCommand('restart')}>
+            <RotateCcw className="size-4" aria-hidden /> თავიდან
+          </Button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/* ───────────── background music ───────────── */
+
+function MusicCard() {
+  const on = useStore((s) => s.game.settings.musicOn !== false)
+  const { label, error, paused } = useMusic()
+  return (
+    <Card className="p-4">
+      <SectionTitle
+        aside={
+          <Button size="sm" variant="ghost" onClick={() => updateGame((g) => (g.settings.musicOn = !on))}>
+            {on ? 'გამორთვა' : 'ჩართვა'}
+          </Button>
+        }
+      >
+        <span className="flex items-center gap-2">
+          <Music className="size-4 text-brass-400" aria-hidden /> მუსიკა
+        </span>
+      </SectionTitle>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1 truncate text-[13.5px] text-stone-300">
+          {!on ? 'გამორთულია' : paused ? 'შეჩერებულია' : label ? `▶ ${label}` : 'ახლა არაფერი უკრავს'}
+        </p>
+        {on && (
+          <Button size="sm" onClick={() => setMusicPaused(!paused)}>
+            {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+            {paused ? 'გაგრძელება' : 'შეჩერება'}
+          </Button>
+        )}
+      </div>
+      {error && on && <p className="mt-2 text-[12.5px] text-ember-300">{error}</p>}
     </Card>
   )
 }

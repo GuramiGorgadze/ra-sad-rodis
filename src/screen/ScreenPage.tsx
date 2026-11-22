@@ -17,8 +17,10 @@ import {
   ResultsScene,
   TeamsScene,
   TitleScene,
+  WheelScene,
   type SceneProps,
 } from './Scenes'
+import { useBackgroundMusic } from '../lib/music'
 
 const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   title: TitleScene,
@@ -29,10 +31,11 @@ const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   recap: RecapScene,
   results: ResultsScene,
   break: BreakScene,
+  wheel: WheelScene,
   blank: () => null,
 }
 
-const CHROME = new Set(['question', 'answer', 'recap', 'results', 'teams', 'block'])
+const CHROME = new Set(['question', 'answer', 'recap', 'results', 'teams', 'block', 'wheel'])
 
 function useFullscreen() {
   const [fs, setFs] = useState(!!document.fullscreenElement)
@@ -55,6 +58,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
   const [fs, toggleFs] = useFullscreen()
   const [awake, setAwake] = useState(true)
   useTimerSounds(preview ? 'preview' : 'screen')
+  useBackgroundMusic(preview ? 'preview' : 'screen')
 
   // hide cursor + toolbar when the mouse is still
   useEffect(() => {
@@ -96,7 +100,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
   }, [preview, toggleFs])
 
   // preload pictures of the current and the next few steps
-  const seq = useMemo(() => buildSequence(game), [game])
+  const seq = useMemo(() => buildSequence(game, scores), [game, scores])
   useEffect(() => {
     const i = Math.max(0, findStep(seq, show))
     for (const s of seq.slice(i, i + 4)) {
@@ -109,7 +113,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
 
   const Scene = SCENES[show.scene] ?? SCENES.blank
   const sceneKey =
-    show.scene === 'question' || show.scene === 'answer'
+    show.scene === 'question' || show.scene === 'answer' || show.scene === 'wheel'
       ? `${show.scene}-${show.blockId}-${show.qIndex}`
       : `${show.scene}-${show.stageId}-${show.blockId}`
   const chrome = CHROME.has(show.scene)
