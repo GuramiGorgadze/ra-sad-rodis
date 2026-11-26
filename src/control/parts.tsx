@@ -16,7 +16,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Caps } from '../components/bits'
 import { buildSequence, getBlock, getStage, type Step } from '../lib/sequence'
-import { currentIndex, goTo, pendingTimer, useStore } from '../lib/store'
+import { blockedByTimer, currentIndex, goTo, useStore } from '../lib/store'
 import type { Scene } from '../lib/types'
 
 export const SCENE_ICON: Record<Scene, LucideIcon> = {
@@ -121,11 +121,8 @@ export function RunOfShow() {
                   <button
                     data-current={isCur}
                     onClick={() => {
-                      // jumping ahead from a question whose timer has not run out
-                      if (exact && i > cur && pendingTimer()) {
-                        const msg = pendingTimer() === 'idle' ? 'ტაიმერი ჯერ არ დაწყებულა.' : 'დრო ჯერ არ ამოწურულა.'
-                        if (!confirm(`${msg} მაინც გადავიდეთ «${step.label}»-ზე?`)) return
-                      }
+                      // no jumping ahead from a question whose time has not run out (going back is fine)
+                      if (exact && i > cur && blockedByTimer()) return
                       goTo(step)
                     }}
                     className={`group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[13.5px] transition-colors ${

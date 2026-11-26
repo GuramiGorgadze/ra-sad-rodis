@@ -147,7 +147,7 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     anchor: opts.anchor === false ? show.anchor : stepKey(step),
     quick: false,
     verdict: null,
-    guard: null,
+    blocked: null,
     ...(step.scene === 'break' && show.scene !== 'break'
       ? { breakEndsAt: game.settings.breakMinutes > 0 ? Date.now() + game.settings.breakMinutes * 60_000 : null }
       : {}),
@@ -184,22 +184,19 @@ export function next() {
   if (!exact && index >= 0) return goTo(seq[index])
   const target = seq[Math.min(seq.length - 1, index + 1)]
   if (!target) return
-  // leaving a question before its timer ran out takes a second press
-  if (target !== seq[index] && pendingTimer() && !isGuardArmed()) {
-    setShow({ guard: { key: seq[index].key, at: Date.now() } })
-    return
-  }
+  // a question can't be left before its time has run out
+  if (target !== seq[index] && blockedByTimer()) return
   goTo(target)
 }
 
-/* ───────────── safety: don't leave a question before its timer ───────────── */
+/* ───────────── safety: a question stays until its time has run out ───────────── */
 
-/** How long a first press of Next waits for the confirming second press. */
-export const GUARD_MS = 5000
+/** How long the "start the timer first" notice stays up after a blocked press. */
+export const BLOCK_NOTICE_MS = 4000
 
 /**
  * State of the timer of the question on screen when it has not run out yet
- * ('idle' — never started), or null when it is safe to move on.
+ * ('idle' — never started), or null when it is fine to move on.
  */
 export function pendingTimer(now = Date.now()): 'idle' | 'running' | 'paused' | null {
   const { show } = useStore.getState()
@@ -210,22 +207,25 @@ export function pendingTimer(now = Date.now()): 'idle' | 'running' | 'paused' | 
   return 'idle'
 }
 
-/** True while the first press of Next on this question is waiting for the second one. */
-export function isGuardArmed(now = Date.now()) {
+/**
+ * True when moving on from the question on screen is not allowed yet. Also tells every
+ * window (the control panel, or the projector when it is alone) to show why.
+ */
+export function blockedByTimer() {
+  if (!pendingTimer()) return false
+  setShow({ blocked: { key: stepKey(useStore.getState().show), at: Date.now() } })
+  return true
+}
+
+/** True for a few seconds after a blocked press on the question on screen. */
+export function blockNoticeVisible(now = Date.now()) {
   const { show } = useStore.getState()
-  const g = show.guard
-  return !!g && !show.quick && g.key === stepKey(show) && now - g.at < GUARD_MS
+  const b = show.blocked
+  return !!b && !show.quick && b.key === stepKey(show) && now - b.at < BLOCK_NOTICE_MS
 }
 
-export function cancelGuard() {
-  if (useStore.getState().show.guard) setShow({ guard: null })
-}
-
-/** What Next would show after the current question: true when it is an answer. */
-export function nextRevealsAnswer(seq = sequence()) {
-  const { index, exact } = currentIndex(seq)
-  const target = exact ? seq[index + 1] : null
-  return target?.scene === 'answer' || target?.scene === 'recap'
+export function hideBlockNotice() {
+  if (useStore.getState().show.blocked) setShow({ blocked: null })
 }
 
 /** Leave a quick screen and go back to the run-of-show position. */
@@ -245,6 +245,8 @@ export function prev() {
 
 /** Quick scenes (results, break, blank...) that don't move the run-of-show position. */
 export function showScene(scene: Show['scene']) {
+  // «all answers» would give away the answer of the question still on screen
+  if (scene === 'recap' && blockedByTimer()) return
   const { show, game } = useStore.getState()
   const stageId = show.stageId ?? game.stages[0]?.id ?? null
   const patch: Partial<State['show']> = { scene, stageId, quick: true }
@@ -260,7 +262,7 @@ export function showScene(scene: Show['scene']) {
 export function startTimer(seconds?: number) {
   const { show } = useStore.getState()
   const duration = seconds ?? show.timer.duration ?? 60
-  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null }, guard: null })
+  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null }, blocked: null })
 }
 
 export function pauseTimer() {
@@ -272,7 +274,14 @@ export function pauseTimer() {
 export function resumeTimer() {
   const t = useStore.getState().show.timer
   if (t.pausedLeft == null) return
-  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null }, guard: null })
+  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null }, blocked: null })
+}
+
+/** End the running or paused time right now (e.g. the team answers early in the final). */
+export function endTimerNow() {
+  const t = useStore.getState().show.timer
+  if (t.endsAt == null && t.pausedLeft == null) return
+  setShow({ timer: { ...t, endsAt: Date.now(), pausedLeft: null }, blocked: null })
 }
 
 export function toggleTimer() {

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, TriangleAlert, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Lock, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Caps, Kbd } from '../components/bits'
 import { AppHeader, Button, Card, SectionTitle } from '../components/ui'
@@ -11,9 +11,9 @@ import {
   addTime,
   bumpAdjust,
   callVerdict,
-  cancelGuard,
-  isGuardArmed,
-  nextRevealsAnswer,
+  blockNoticeVisible,
+  endTimerNow,
+  hideBlockNotice,
   pendingTimer,
   finishSpin,
   spinWheel,
@@ -51,8 +51,8 @@ export default function ControlPage() {
   const { index, exact } = useMemo(() => currentIndex(seq), [seq, show])
   const nextStep = exact ? seq[index + 1] : seq[index]
   const wheel = wheelState()
-  const armed = isGuardArmed()
-  useNow(wheel === 'spinning' || armed, 300)
+  const notice = blockNoticeVisible()
+  useNow(wheel === 'spinning' || notice, 300)
   // re-check every second on a question, so the hint goes away when the timer runs out
   useNow(show.scene === 'question', 1000)
   const pending = pendingTimer()
@@ -74,7 +74,6 @@ export default function ControlPage() {
         else showScene('blank')
       }
       else if (k === 'r' || k === 'R') showScene('results')
-      else if (k === 'Escape' && isGuardArmed()) cancelGuard()
       else if (/^[1-9]$/.test(k)) {
         const { game, show, scores } = useStore.getState()
         const stage = getStage(game, show.stageId)
@@ -133,37 +132,30 @@ export default function ControlPage() {
             <Button size="xl" onClick={prev} aria-label="წინა" className="w-24">
               <ChevronLeft className="size-6" aria-hidden />
             </Button>
-            <Button
-              size="xl"
-              variant="primary"
-              onClick={() => next()}
-              className={`!justify-between ${armed ? '!bg-ember-400 hover:!bg-ember-300' : ''}`}
-            >
+            <Button size="xl" variant={pending ? 'secondary' : 'primary'} onClick={() => next()} className="!justify-between">
               <span className="flex min-w-0 flex-col items-start leading-tight">
-                <span className="text-[12px] font-semibold opacity-70">
-                  {armed
-                    ? 'დაადასტურეთ — კიდევ ერთხელ'
-                    : pending === 'idle'
-                      ? 'ჯერ ტაიმერი (Space)'
-                      : pending
-                        ? 'დრო ჯერ არ ამოწურულა'
-                        : wheel === 'ready'
-                          ? 'ბზრიალა'
-                          : exact
-                            ? 'შემდეგი'
-                            : 'დაბრუნება'}
+                <span className={`text-[12px] font-semibold ${pending ? 'text-ember-300' : 'opacity-70'}`}>
+                  {pending === 'idle'
+                    ? 'ჯერ ტაიმერი (Space)'
+                    : pending
+                      ? 'დრო ჯერ არ ამოწურულა'
+                      : wheel === 'ready'
+                        ? 'ბზრიალა'
+                        : exact
+                          ? 'შემდეგი'
+                          : 'დაბრუნება'}
                 </span>
-                <span className="truncate">
+                <span className={`truncate ${pending ? 'opacity-60' : ''}`}>
                   {wheel === 'ready' ? 'დატრიალება' : wheel === 'spinning' ? 'ტრიალებს…' : nextStep ? nextStep.label : 'დასასრული'}
                 </span>
               </span>
               <span className="flex items-center gap-2">
                 <Kbd>→</Kbd>
-                <ChevronRight className="size-6" aria-hidden />
+                {pending ? <Lock className="size-5 text-ember-300" aria-label="დაბლოკილია" /> : <ChevronRight className="size-6" aria-hidden />}
               </span>
             </Button>
           </div>
-          {armed && pending && <GuardBanner pending={pending} reveals={nextRevealsAnswer(seq)} />}
+          {notice && pending && <BlockedBanner pending={pending} />}
           <WheelCard />
           <HostCard />
         </section>
@@ -182,23 +174,24 @@ export default function ControlPage() {
   )
 }
 
-/* ───────────── safety: Next was pressed before the question's timer ran out ───────────── */
+/* ───────────── safety: a question stays until its time has run out ───────────── */
 
-const GUARD_TITLE = {
+const BLOCK_TITLE = {
   idle: 'ტაიმერი ჯერ არ დაწყებულა',
   running: 'დრო ჯერ არ ამოწურულა',
   paused: 'ტაიმერი პაუზაზეა',
 } as const
 
-function GuardBanner({ pending, reveals }: { pending: 'idle' | 'running' | 'paused'; reveals: boolean }) {
+function BlockedBanner({ pending }: { pending: 'idle' | 'running' | 'paused' }) {
   const qTimer = useStore((s) => getBlock(s.game, s.show.stageId, s.show.blockId)?.questions[s.show.qIndex]?.timer ?? 60)
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-ember-400/50 bg-ember-400/12 px-4 py-3">
-      <TriangleAlert className="size-6 shrink-0 text-ember-400" aria-hidden />
+      <Lock className="size-6 shrink-0 text-ember-400" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-parchment-50">{GUARD_TITLE[pending]}</p>
+        <p className="font-semibold text-parchment-50">{BLOCK_TITLE[pending]}</p>
         <p className="text-[13px] text-ember-300">
-          {reveals ? 'პასუხის საჩვენებლად' : 'გადასასვლელად'} კიდევ ერთხელ დააჭირეთ <Kbd>→</Kbd>
+          პასუხი გამოჩნდება მხოლოდ მას შემდეგ, რაც დრო ამოიწურება.
+          {pending !== 'idle' && ' ადრე პასუხისთვის — «დროის დასრულება».'}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -218,8 +211,13 @@ function GuardBanner({ pending, reveals }: { pending: 'idle' | 'running' | 'paus
             <Play className="size-4" aria-hidden /> გაგრძელება
           </Button>
         )}
-        <Button variant="ghost" onClick={cancelGuard}>
-          გაუქმება
+        {pending !== 'idle' && (
+          <Button variant="danger" onClick={endTimerNow}>
+            <Square className="size-4" aria-hidden /> დროის დასრულება
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={hideBlockNotice} aria-label="დახურვა">
+          <X className="size-4" aria-hidden />
         </Button>
       </div>
     </div>
@@ -341,6 +339,11 @@ function TimerCard() {
         </Button>
         <Button size="sm" variant="ghost" onClick={() => startTimer(60)}>60 წმ</Button>
         <Button size="sm" variant="ghost" onClick={() => startTimer(20)}>20 წმ</Button>
+        {(running || paused) && (
+          <Button size="sm" variant="danger" className="col-span-2" onClick={endTimerNow} title="მაგ., ადრე პასუხისთვის — შემდეგ → პასუხს აჩვენებს">
+            <Square className="size-3.5" aria-hidden /> დროის დასრულება
+          </Button>
+        )}
       </div>
     </Card>
   )

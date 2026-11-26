@@ -6,7 +6,7 @@ import { Mark, TableMotif } from '../components/Ring'
 import { mt } from '../lib/defaults'
 import { preloadImage } from '../lib/media'
 import { buildSequence, findStep, getBlock, stageLabel } from '../lib/sequence'
-import { isGuardArmed, next, pendingTimer, prev, resume, showScene, toggleTimer, useStore } from '../lib/store'
+import { blockNoticeVisible, next, pendingTimer, prev, resume, showScene, toggleTimer, useStore } from '../lib/store'
 import { controlPanelOpen, useNow, useTimerSounds } from '../lib/timer'
 import {
   AnswerScene,
@@ -52,12 +52,12 @@ function useFullscreen() {
   return [fs, toggle] as const
 }
 
-function GuardHint() {
-  useStore((s) => s.show.guard)
-  const armed = isGuardArmed()
-  useNow(armed, 250)
+function BlockedHint() {
+  useStore((s) => s.show.blocked)
+  const notice = blockNoticeVisible()
+  useNow(notice, 250)
   const pending = pendingTimer()
-  const visible = armed && !!pending && !controlPanelOpen()
+  const visible = notice && !!pending && !controlPanelOpen()
   return (
     <AnimatePresence>
       {visible && (
@@ -70,7 +70,7 @@ function GuardHint() {
         >
           <span className="font-semibold text-ember-300">{pending === 'idle' ? 'ტაიმერი ჯერ არ დაწყებულა' : 'დრო ჯერ არ ამოწურულა'}</span>
           <span className="flex items-center gap-1.5 text-stone-300">
-            · კიდევ ერთხელ <Kbd>→</Kbd> — გადასვლა · <Kbd>Space</Kbd> — ტაიმერი
+            · პასუხი — დროის ამოწურვის შემდეგ{pending === 'idle' && <> · <Kbd>Space</Kbd> — ტაიმერი</>}
           </span>
         </motion.div>
       )}
@@ -204,8 +204,8 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
       {/* final: «the point goes to…» */}
       <VerdictStamp state={{ game, scores, show }} />
 
-      {/* Next pressed before the timer ran out — shown here only when no control panel is open */}
-      {!preview && <GuardHint />}
+      {/* Next pressed before the time ran out — shown here only when no control panel is open */}
+      {!preview && <BlockedHint />}
 
       {/* operator toolbar — only appears when the mouse moves */}
       {!preview && (

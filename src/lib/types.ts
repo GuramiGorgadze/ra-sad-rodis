@@ -136,10 +136,10 @@ export interface Show {
   /** Last verdict sent from the control panel: plays a sting and stamps the screen. */
   verdict?: Verdict | null
   /**
-   * Next was pressed on a question whose timer had not run out: the step stays put and the
-   * operator is warned. A second press on the same step within a few seconds moves on.
+   * Next was pressed on a question whose time had not run out: the step stays put and the
+   * operator is told to start (or end) the timer first.
    */
-  guard?: { key: string; at: number } | null
+  blocked?: { key: string; at: number } | null
 }
 
 /** Who won the point of the current question in the final. */
