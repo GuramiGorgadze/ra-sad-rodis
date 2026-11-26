@@ -135,11 +135,6 @@ export interface Show {
   video?: { rev: number; action: 'play' | 'pause' | 'restart' } | null
   /** Last verdict sent from the control panel: plays a sting and stamps the screen. */
   verdict?: Verdict | null
-  /**
-   * Next was pressed on a question whose time had not run out: the step stays put and the
-   * operator is told to start (or end) the timer first.
-   */
-  blocked?: { key: string; at: number } | null
 }
 
 /** Who won the point of the current question in the final. */

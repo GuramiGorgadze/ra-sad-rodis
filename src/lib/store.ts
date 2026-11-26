@@ -147,7 +147,6 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     anchor: opts.anchor === false ? show.anchor : stepKey(step),
     quick: false,
     verdict: null,
-    blocked: null,
     ...(step.scene === 'break' && show.scene !== 'break'
       ? { breakEndsAt: game.settings.breakMinutes > 0 ? Date.now() + game.settings.breakMinutes * 60_000 : null }
       : {}),
@@ -185,14 +184,9 @@ export function next() {
   const target = seq[Math.min(seq.length - 1, index + 1)]
   if (!target) return
   // a question can't be left before its time has run out
-  if (target !== seq[index] && blockedByTimer()) return
+  if (target !== seq[index] && pendingTimer()) return
   goTo(target)
 }
-
-/* ───────────── safety: a question stays until its time has run out ───────────── */
-
-/** How long the "start the timer first" notice stays up after a blocked press. */
-export const BLOCK_NOTICE_MS = 4000
 
 /**
  * State of the timer of the question on screen when it has not run out yet
@@ -205,27 +199,6 @@ export function pendingTimer(now = Date.now()): 'idle' | 'running' | 'paused' | 
   if (t.endsAt != null) return t.endsAt > now ? 'running' : null
   if (t.pausedLeft != null) return t.pausedLeft > 0 ? 'paused' : null
   return 'idle'
-}
-
-/**
- * True when moving on from the question on screen is not allowed yet. Also tells every
- * window (the control panel, or the projector when it is alone) to show why.
- */
-export function blockedByTimer() {
-  if (!pendingTimer()) return false
-  setShow({ blocked: { key: stepKey(useStore.getState().show), at: Date.now() } })
-  return true
-}
-
-/** True for a few seconds after a blocked press on the question on screen. */
-export function blockNoticeVisible(now = Date.now()) {
-  const { show } = useStore.getState()
-  const b = show.blocked
-  return !!b && !show.quick && b.key === stepKey(show) && now - b.at < BLOCK_NOTICE_MS
-}
-
-export function hideBlockNotice() {
-  if (useStore.getState().show.blocked) setShow({ blocked: null })
 }
 
 /** Leave a quick screen and go back to the run-of-show position. */
@@ -246,7 +219,7 @@ export function prev() {
 /** Quick scenes (results, break, blank...) that don't move the run-of-show position. */
 export function showScene(scene: Show['scene']) {
   // «all answers» would give away the answer of the question still on screen
-  if (scene === 'recap' && blockedByTimer()) return
+  if (scene === 'recap' && pendingTimer()) return
   const { show, game } = useStore.getState()
   const stageId = show.stageId ?? game.stages[0]?.id ?? null
   const patch: Partial<State['show']> = { scene, stageId, quick: true }
@@ -262,7 +235,7 @@ export function showScene(scene: Show['scene']) {
 export function startTimer(seconds?: number) {
   const { show } = useStore.getState()
   const duration = seconds ?? show.timer.duration ?? 60
-  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null }, blocked: null })
+  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null } })
 }
 
 export function pauseTimer() {
@@ -274,14 +247,7 @@ export function pauseTimer() {
 export function resumeTimer() {
   const t = useStore.getState().show.timer
   if (t.pausedLeft == null) return
-  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null }, blocked: null })
-}
-
-/** End the running or paused time right now (e.g. the team answers early in the final). */
-export function endTimerNow() {
-  const t = useStore.getState().show.timer
-  if (t.endsAt == null && t.pausedLeft == null) return
-  setShow({ timer: { ...t, endsAt: Date.now(), pausedLeft: null }, blocked: null })
+  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null } })
 }
 
 export function toggleTimer() {
