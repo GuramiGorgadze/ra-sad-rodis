@@ -6,8 +6,8 @@ import { Mark, TableMotif } from '../components/Ring'
 import { mt } from '../lib/defaults'
 import { preloadImage } from '../lib/media'
 import { buildSequence, findStep, getBlock, stageLabel } from '../lib/sequence'
-import { next, prev, resume, showScene, toggleTimer, useStore } from '../lib/store'
-import { useTimerSounds } from '../lib/timer'
+import { isGuardArmed, next, pendingTimer, prev, resume, showScene, toggleTimer, useStore } from '../lib/store'
+import { controlPanelOpen, useNow, useTimerSounds } from '../lib/timer'
 import {
   AnswerScene,
   BlockScene,
@@ -50,6 +50,32 @@ function useFullscreen() {
     else void document.documentElement.requestFullscreen?.().catch(() => {})
   }
   return [fs, toggle] as const
+}
+
+function GuardHint() {
+  useStore((s) => s.show.guard)
+  const armed = isGuardArmed()
+  useNow(armed, 250)
+  const pending = pendingTimer()
+  const visible = armed && !!pending && !controlPanelOpen()
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          className="absolute bottom-5 left-5 z-20 flex items-center gap-2 rounded-xl border border-ember-400/50 bg-ink-900/90 px-3 py-2 font-sans text-sm text-parchment-100 shadow-2xl backdrop-blur"
+        >
+          <span className="font-semibold text-ember-300">{pending === 'idle' ? 'ტაიმერი ჯერ არ დაწყებულა' : 'დრო ჯერ არ ამოწურულა'}</span>
+          <span className="flex items-center gap-1.5 text-stone-300">
+            · კიდევ ერთხელ <Kbd>→</Kbd> — გადასვლა · <Kbd>Space</Kbd> — ტაიმერი
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
 }
 
 export default function ScreenPage({ preview = false }: { preview?: boolean }) {
@@ -177,6 +203,9 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
 
       {/* final: «the point goes to…» */}
       <VerdictStamp state={{ game, scores, show }} />
+
+      {/* Next pressed before the timer ran out — shown here only when no control panel is open */}
+      {!preview && <GuardHint />}
 
       {/* operator toolbar — only appears when the mouse moves */}
       {!preview && (

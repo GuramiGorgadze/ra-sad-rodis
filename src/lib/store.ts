@@ -147,6 +147,7 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     anchor: opts.anchor === false ? show.anchor : stepKey(step),
     quick: false,
     verdict: null,
+    guard: null,
     ...(step.scene === 'break' && show.scene !== 'break'
       ? { breakEndsAt: game.settings.breakMinutes > 0 ? Date.now() + game.settings.breakMinutes * 60_000 : null }
       : {}),
@@ -182,7 +183,49 @@ export function next() {
   const { index, exact } = currentIndex(seq)
   if (!exact && index >= 0) return goTo(seq[index])
   const target = seq[Math.min(seq.length - 1, index + 1)]
-  if (target) goTo(target)
+  if (!target) return
+  // leaving a question before its timer ran out takes a second press
+  if (target !== seq[index] && pendingTimer() && !isGuardArmed()) {
+    setShow({ guard: { key: seq[index].key, at: Date.now() } })
+    return
+  }
+  goTo(target)
+}
+
+/* ───────────── safety: don't leave a question before its timer ───────────── */
+
+/** How long a first press of Next waits for the confirming second press. */
+export const GUARD_MS = 5000
+
+/**
+ * State of the timer of the question on screen when it has not run out yet
+ * ('idle' — never started), or null when it is safe to move on.
+ */
+export function pendingTimer(now = Date.now()): 'idle' | 'running' | 'paused' | null {
+  const { show } = useStore.getState()
+  if (show.scene !== 'question' || show.quick) return null
+  const t = show.timer
+  if (t.endsAt != null) return t.endsAt > now ? 'running' : null
+  if (t.pausedLeft != null) return t.pausedLeft > 0 ? 'paused' : null
+  return 'idle'
+}
+
+/** True while the first press of Next on this question is waiting for the second one. */
+export function isGuardArmed(now = Date.now()) {
+  const { show } = useStore.getState()
+  const g = show.guard
+  return !!g && !show.quick && g.key === stepKey(show) && now - g.at < GUARD_MS
+}
+
+export function cancelGuard() {
+  if (useStore.getState().show.guard) setShow({ guard: null })
+}
+
+/** What Next would show after the current question: true when it is an answer. */
+export function nextRevealsAnswer(seq = sequence()) {
+  const { index, exact } = currentIndex(seq)
+  const target = exact ? seq[index + 1] : null
+  return target?.scene === 'answer' || target?.scene === 'recap'
 }
 
 /** Leave a quick screen and go back to the run-of-show position. */
@@ -217,7 +260,7 @@ export function showScene(scene: Show['scene']) {
 export function startTimer(seconds?: number) {
   const { show } = useStore.getState()
   const duration = seconds ?? show.timer.duration ?? 60
-  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null } })
+  setShow({ timer: { id: show.timer.id + 1, duration, endsAt: Date.now() + duration * 1000, pausedLeft: null }, guard: null })
 }
 
 export function pauseTimer() {
@@ -229,7 +272,7 @@ export function pauseTimer() {
 export function resumeTimer() {
   const t = useStore.getState().show.timer
   if (t.pausedLeft == null) return
-  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null } })
+  setShow({ timer: { ...t, endsAt: Date.now() + t.pausedLeft, pausedLeft: null }, guard: null })
 }
 
 export function toggleTimer() {
@@ -349,14 +392,12 @@ export function spinWheel() {
   })
 }
 
-/** Stop the arrow right away (it jumps to where it would have stopped). */
 export function finishSpin() {
   const w = useStore.getState().show.wheel
   if (!w) return
   setShow({ wheel: { ...w, startAt: Date.now() - w.duration } })
 }
 
-/** Take back the last spin of this step (the sector becomes free again). */
 export function undoSpin() {
   const { show, scores } = useStore.getState()
   if (show.scene !== 'wheel' || !show.stageId) return
@@ -370,7 +411,6 @@ export function undoSpin() {
   if (w && w.round === show.qIndex) setShow({ wheel: { ...w, to: w.from, startAt: 0, duration: 0 } })
 }
 
-/** Start the wheel of a stage from scratch. */
 export function resetWheel(stageId: string) {
   updateScores((s) => {
     if (s.wheel) delete s.wheel[stageId]

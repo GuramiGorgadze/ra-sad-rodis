@@ -58,6 +58,9 @@ channel?.addEventListener('message', (e) => {
   if (e.data?.role === 'control') lastControlSeen = Date.now()
 })
 
+/** True when a control panel window has checked in during the last few seconds. */
+export const controlPanelOpen = (now = Date.now()) => now - lastControlSeen <= 2500
+
 /** Exactly one window makes sound: the control panel if one is open, otherwise the projector. */
 export function isSoundLeader(role: Role, now = Date.now()) {
   if (role === 'preview') return false
