@@ -46,7 +46,8 @@ export default function EditorPage() {
   return (
     <div className="flex h-full flex-col bg-ink-900">
       <AppHeader route="/editor" />
-      <main className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      {/* relative: the hidden file inputs inside are placed against this scroll area. Without it they stretch the browser page, which then scrolls on into a blank area. */}
+      <main className="scroll-thin relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-5 p-4 lg:p-8">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <PageTitle sub="ყველაფერი, რაც ფინალს სჭირდება. ცვლილებები ავტომატურად ინახება.">ფინალის რედაქტორი</PageTitle>
@@ -648,7 +649,7 @@ function QuestionEditor({
 //             <Plus className="size-4" aria-hidden /> ეტაპის დამატება
 //           </Button>
 //         </aside>
-//         <main className="scroll-thin min-h-0 overflow-y-auto">
+//         <main className="scroll-thin relative min-h-0 overflow-y-auto">
 //           <div className="mx-auto max-w-[1400px] p-4 lg:p-8">
 //             {sec.kind === 'general' && <GeneralSection />}
 //             {sec.kind === 'teams' && <TeamsSection />}
