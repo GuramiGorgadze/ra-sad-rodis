@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { emptyScores, idleTimer, makeDefaultGame, makeDefaultShow, WHEEL_DEFAULT } from './defaults'
+import { clearFinalProgress, ensureFinal, finalStage, showOnFinal } from './final'
 import { buildSequence, findStep, getBlock, getStage, isFinalStage, stepKey, wheelItems, wheelPlayed, wheelSectorCount, type Step } from './sequence'
 import type { Game, ID, Scores, Show } from './types'
 
@@ -29,9 +30,13 @@ function load<T>(key: string, fallback: () => T): T {
   return fallback()
 }
 
-const game0 = load<Game>(KEYS.game, makeDefaultGame)
+// FINAL-ONLY: the saved game is checked for a playable final (with blitz and superblitz),
+// and the projector is moved onto the final if it was left on an older stage.
+const loadedGame = load<Game>(KEYS.game, makeDefaultGame)
+const game0 = ensureFinal(loadedGame)
 const scores0 = load<Scores>(KEYS.scores, emptyScores)
-const show0 = load<State['show']>(KEYS.show, () => ({ ...makeDefaultShow(game0), anchor: null }))
+const loadedShow = load<State['show']>(KEYS.show, () => ({ ...makeDefaultShow(game0), anchor: null }))
+const show0 = showOnFinal(loadedShow, game0)
 
 export const useStore = create<State>(() => ({ game: game0, scores: scores0, show: show0, storageError: null }))
 
@@ -56,6 +61,8 @@ for (const k of Object.keys(KEYS) as Slice[]) {
   if (localStorage.getItem(KEYS[k]) == null) persist(k, useStore.getState()[k])
   else lastWritten[KEYS[k]] = localStorage.getItem(KEYS[k])!
 }
+if (game0 !== loadedGame) persist('game', game0)
+if (show0 !== loadedShow) persist('show', show0)
 
 useStore.subscribe((s, p) => {
   if (s.game !== p.game) persist('game', s.game)
@@ -112,7 +119,31 @@ export function setShow(patch: Partial<State['show']>) {
 }
 
 export function replaceAll(game: Game, scores: Scores) {
-  useStore.setState({ game, scores, show: { ...makeDefaultShow(game), anchor: null } })
+  const g = ensureFinal(game)
+  useStore.setState({ game: g, scores, show: { ...makeDefaultShow(g), anchor: null } })
+}
+
+/**
+ * After a game came from the server: the same check as on loading. A fix-up is a normal
+ * change, so it is saved and uploaded like any edit.
+ */
+export function afterRemoteData() {
+  const { game, show } = useStore.getState()
+  const g = ensureFinal(game)
+  if (g !== game) useStore.setState({ game: g })
+  const sh = showOnFinal(show, g)
+  if (sh !== show) useStore.setState({ show: sh })
+}
+
+/** Play the final from the start: every sector free again, 0 : 0, the projector on the title. */
+export function resetFinal() {
+  const { game, show } = useStore.getState()
+  const stage = finalStage(game)
+  if (!stage) return
+  updateScores((s) => clearFinalProgress(s, stage.id))
+  useStore.setState({
+    show: { ...makeDefaultShow(game), stageId: stage.id, timer: { ...idleTimer, id: show.timer.id + 1 }, wheel: null, verdict: null, anchor: null },
+  })
 }
 
 /* ───────────── navigation ───────────── */
@@ -136,7 +167,8 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     ? show.timer
     : { ...idleTimer, id: show.timer.id, duration: questionTimer(step.stageId, step.blockId, step.qIndex) }
   const stage = getStage(game, step.stageId)
-  const reveal = step.scene === 'results' && game.settings.stepwiseResults ? 0 : -1
+  // the final's scoreboard has no rows to reveal one by one
+  const reveal = step.scene === 'results' && game.settings.stepwiseResults && !isFinalStage(stage) ? 0 : -1
   setShow({
     scene: step.scene,
     stageId: step.stageId,
@@ -221,9 +253,9 @@ export function showScene(scene: Show['scene']) {
   // «all answers» would give away the answer of the question still on screen
   if (scene === 'recap' && pendingTimer()) return
   const { show, game } = useStore.getState()
-  const stageId = show.stageId ?? game.stages[0]?.id ?? null
+  const stageId = show.stageId ?? finalStage(game)?.id ?? game.stages[0]?.id ?? null
   const patch: Partial<State['show']> = { scene, stageId, quick: true }
-  if (scene === 'results') patch.reveal = game.settings.stepwiseResults ? 0 : -1
+  if (scene === 'results') patch.reveal = game.settings.stepwiseResults && !isFinalStage(getStage(game, stageId)) ? 0 : -1
   if (scene === 'question' || scene === 'answer') {
     patch.blockId = show.blockId ?? getStage(game, stageId)?.blocks[0]?.id ?? null
   }
