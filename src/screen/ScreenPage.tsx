@@ -16,7 +16,6 @@ import {
   ResultsScene,
   TeamsScene,
   TitleScene,
-  VerdictStamp,
   WheelScene,
   type SceneProps,
 } from './Scenes'
@@ -175,7 +174,6 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
       </AnimatePresence>
 
       {/* final: «the point goes to…» */}
-      <VerdictStamp state={{ game, scores, show }} />
 
       {/* operator toolbar — only appears when the mouse moves */}
       {!preview && (

@@ -133,7 +133,7 @@ export interface Show {
   wheel?: WheelSpin | null
   /** Commands for the answer video, sent from the control panel. */
   video?: { rev: number; action: 'play' | 'pause' | 'restart' } | null
-  /** Last verdict sent from the control panel: plays a sting and stamps the screen. */
+  /** Last verdict sent from the control panel: plays a sting (nothing is shown on the projector). */
   verdict?: Verdict | null
 }
 
@@ -142,7 +142,7 @@ export interface Verdict {
   /** Increments with every press, so the same verdict can be sent twice. */
   rev: number
   side: 'experts' | 'viewers'
-  /** Epoch ms — the stamp fades by itself a few seconds later. */
+  /** Epoch ms of the press. */
   at: number
 }
 

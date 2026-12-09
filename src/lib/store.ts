@@ -301,6 +301,15 @@ export function addTime(seconds: number) {
   }
 }
 
+/**
+ * Skip the question's time: it counts as run out at once, so «Next» can go on to the answer.
+ * A new timer id, so the "time is up" sound doesn't play.
+ */
+export function skipTimer() {
+  const t = useStore.getState().show.timer
+  setShow({ timer: { id: t.id + 1, duration: t.duration, endsAt: Date.now(), pausedLeft: null } })
+}
+
 export function resetTimer() {
   const t = useStore.getState().show.timer
   setShow({ timer: { ...t, endsAt: null, pausedLeft: null } })
@@ -333,7 +342,7 @@ export function bumpAdjust(stageId: ID, teamId: ID, delta: number) {
 
 /**
  * The host's verdict for the question on screen: marks it for the experts (or leaves it
- * to the viewers) and tells the projector to stamp it and the sound window to play it.
+ * to the viewers) and tells the sound window to play its sound. The projector shows nothing.
  */
 export function callVerdict(side: 'experts' | 'viewers') {
   const { game, show } = useStore.getState()
@@ -345,7 +354,7 @@ export function callVerdict(side: 'experts' | 'viewers') {
   setShow({ verdict: { rev: (show.verdict?.rev ?? 0) + 1, side, at: Date.now() } })
 }
 
-/** Take the stamp off the screen without changing the score. */
+/** Forget the last verdict without changing the score. */
 export function clearVerdict() {
   if (useStore.getState().show.verdict) setShow({ verdict: null })
 }

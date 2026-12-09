@@ -26,6 +26,7 @@ import {
   pauseTimer,
   prev,
   resetTimer,
+  skipTimer,
   resume,
   resumeTimer,
   // FINAL-ONLY: setMark, setShow and startBreak were used by the per-team scoring and the break.
@@ -263,7 +264,23 @@ function TimerCard() {
   const warn = left != null && left <= 10_000
   return (
     <Card className="p-4">
-      <SectionTitle aside={<span className="flex items-center gap-1.5 text-[12px] text-stone-400"><Kbd>Space</Kbd> დაწყება/პაუზა</span>}>
+      <SectionTitle
+        aside={
+          <span className="flex items-center gap-3 text-[12px] text-stone-400">
+            <span className="flex items-center gap-1.5"><Kbd>Space</Kbd> დაწყება/პაუზა</span>
+            {/* away from the big buttons on purpose, so it isn't pressed by accident */}
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={skipTimer}
+              disabled={left != null && left <= 0}
+              title="დრო ამოწურულად ჩაითვლება და «შემდეგი» პასუხზე გადავა"
+            >
+              <FastForward className="size-3.5" aria-hidden /> გამოტოვება
+            </Button>
+          </span>
+        }
+      >
         ტაიმერი
       </SectionTitle>
       <div className="flex items-end justify-between gap-3">
@@ -615,7 +632,7 @@ function FinalScoreCard() {
             </Button>
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-stone-400">
-            ღილაკი ანგარიშსაც ასწორებს, ეკრანზე ნიშანს აჩენს და საუნდს რთავს.
+            ღილაკი ანგარიშს ასწორებს და საუნდს რთავს; პროექტორზე არაფერი ჩანს.
             {noSound && ' საუნდის ბმული ან mp3 — რედაქტორი → «მუსიკა და საუნდები»; მანამდე მოკლე სიგნალი ისმის.'}
           </p>
         </>
