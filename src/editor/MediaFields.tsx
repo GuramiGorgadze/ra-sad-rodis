@@ -169,6 +169,7 @@ export function SoundsCard() {
         {section('wheel', 'ბზრიალა', 'უკრავს, სანამ ბზრიალა ტრიალებს (ფინალის ეტაპი).', false)}
       </div>
 
+      {/* FINAL-ONLY: «სწორია / არასწორია» play no sound any more, so their sound slots are hidden.
       <div className="mt-6 border-t border-ink-700/70 pt-5">
         <p className="font-display text-[12px] font-semibold tracking-[0.16em] text-brass-400">ფინალი · პასუხის შეფასება</p>
         <p className="mt-2 mb-4 max-w-4xl text-[12.5px] leading-relaxed text-stone-400">
@@ -181,6 +182,7 @@ export function SoundsCard() {
           {section('wrong', 'არასწორი პასუხი', 'ქულა ტელემაყურებლებს.', false)}
         </div>
       </div>
+      */}
       <div className="mt-5 flex flex-wrap items-end gap-4 border-t border-ink-700/70 pt-4">
         <Field label="ბზრიალას ტრიალი — მინ. (წამი)">
           <Input
