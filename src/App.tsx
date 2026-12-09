@@ -58,7 +58,7 @@ function Home() {
     {
       icon: PencilRuler,
       title: 'რედაქტორი',
-      text: 'ფინალის კითხვები და პასუხები, ბლიცი, სუპერბლიცი, მუსიკა. ყველაფერი ავტომატურად ინახება.',
+      text: 'ფინალის კითხვები და პასუხები, სუპერბლიცი, მუსიკა. ყველაფერი ავტომატურად ინახება.',
       href: '#/editor',
     },
   ]
@@ -73,7 +73,7 @@ function Home() {
             რა<span className="text-brass">?</span> სად<span className="text-brass">?</span> როდის<span className="text-brass">?</span>
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-300">
-            ფინალი: ბზრიალა, კითხვები, ბლიცი და სუპერბლიცი, ანგარიში «მოაზროვნეები : ტელემაყურებლები».
+            ფინალი: ბზრიალა, კითხვები, სუპერბლიცი, ანგარიში «მოაზროვნეები : ტელემაყურებლები».
           </p>
         </div>
 

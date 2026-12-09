@@ -33,16 +33,25 @@ export interface WheelItem {
 
 export const isFinalStage = (stage: Stage | null | undefined) => stage?.format === 'final'
 
+/**
+ * FINAL-ONLY: the blitz is no longer played. A blitz block already in the saved data is kept
+ * (nothing is deleted), but it isn't on the wheel, in the score or in the editor.
+ */
+export const isPlayed = (b: Block) => b.kind !== 'blitz'
+
 export function wheelItems(stage: Stage): WheelItem[] {
   const out: WheelItem[] = []
   for (const b of stage.blocks) {
+    if (!isPlayed(b)) continue
     if (b.kind === 'regular') b.questions.forEach((_, i) => out.push({ blockId: b.id, qIndex: i }))
     else if (b.questions.length) out.push({ blockId: b.id, qIndex: -1 })
   }
   return out
 }
 
-export const wheelSectorCount = (stage: Stage) => Math.max(WHEEL_SECTORS, wheelItems(stage).length)
+// FINAL-ONLY: one sector per item, so the wheel has no empty sector without the blitz
+// (10 questions + superblitz = 11). Before: Math.max(WHEEL_SECTORS, wheelItems(stage).length)
+export const wheelSectorCount = (stage: Stage) => Math.max(2, wheelItems(stage).length)
 
 export const wheelPlayed = (scores: Scores | undefined, stageId: ID) => scores?.wheel?.[stageId] ?? []
 

@@ -1,3 +1,4 @@
+import { isPlayed } from './sequence'
 import type { Game, ID, Scores, Stage } from './types'
 
 export interface Standing {
@@ -47,7 +48,7 @@ export function standings(game: Game, scores: Scores, stageId: ID | null): Stand
 export const VIEWERS_ID = '__viewers'
 
 /**
- * Score of the final: one point per regular question, one per whole blitz / superblitz
+ * Score of the final: one point per regular question, one per whole superblitz
  * (experts get it only when every question of the block was answered correctly).
  * Only questions whose answer has already been shown (`answered`) count.
  */
@@ -58,6 +59,7 @@ export function finalScore(stage: Stage, scores: Scores, answered: Set<ID>) {
   let experts = 0
   let viewers = 0
   for (const b of stage.blocks) {
+    if (!isPlayed(b)) continue
     if (b.kind === 'regular') {
       for (const q of b.questions) if (answered.has(q.id)) ok(q.id) ? experts++ : viewers++
     } else if (b.questions.length) {

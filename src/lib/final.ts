@@ -11,9 +11,10 @@ import type { Block, BlockKind, Game, ID, Question, Scene, Scores, Show, Stage }
 /** The stage that is played: the first stage in the «final» format. */
 export const finalStage = (game: Game): Stage | null => game.stages.find(isFinalStage) ?? null
 
-/** Blitz and superblitz: one sector of the wheel each, with this many questions. */
+/** The superblitz: one sector of the wheel, with this many questions. */
 export const BLITZ_SIZE = 3
-const BLITZ_KINDS: BlockKind[] = ['blitz', 'superblitz']
+// FINAL-ONLY: the blitz was dropped from the final — before: ['blitz', 'superblitz']
+const BLITZ_KINDS: BlockKind[] = ['superblitz']
 
 const BLOCK_TITLE: Record<BlockKind, string> = { regular: 'კითხვები', blitz: KIND_LABEL.blitz, superblitz: KIND_LABEL.superblitz }
 
@@ -53,7 +54,7 @@ function fixedBlock(stageId: ID, kind: BlockKind, taken: Set<string>): Block {
  * Makes sure the game has a final that can be played:
  *  • a stage in the «final» format (a stage called «ფინალი…» is switched to it, or one is added),
  *  • exactly one team in it (it plays against the viewers),
- *  • questions for the wheel, plus a blitz and a superblitz with 3 questions each.
+ *  • questions for the wheel, plus a superblitz with 3 questions (the blitz is no longer played).
  * Returns the very same object when nothing had to change.
  */
 export function ensureFinal(game: Game): Game {

@@ -5,16 +5,16 @@ React-ის აპლიკაცია პროექტორისთვი
 
 ## ფინალის რეჟიმი
 
-- **ბზრიალა** — 12 სექტორი: 10 კითხვა, ბლიცი და სუპერბლიცი (თითო სექტორი, 3-3 კითხვით). რომელი კითხვა მოვა, ბზრიალა წყვეტს;
-  თუ ისარი ნათამაშევ ან ცარიელ სექტორზე გაჩერდება, მიდის შემდეგი თავისუფალი (საათის ისრის მიმართულებით).
-- **ბლიცი და სუპერბლიცი**: ბზრიალა → «ბლიცი» → 3 კითხვა, თითოეულს თავისი პასუხი → ანგარიში. ქულა მოაზროვნეებს ერგებათ,
+- **ბზრიალა** — 11 სექტორი: 10 კითხვა და სუპერბლიცი (ერთი სექტორი, 3 კითხვით). ბლიცი აღარ თამაშდება. რომელი კითხვა მოვა,
+  ბზრიალა წყვეტს; თუ ისარი ნათამაშევ სექტორზე გაჩერდება, მიდის შემდეგი თავისუფალი (საათის ისრის მიმართულებით).
+- **სუპერბლიცი**: ბზრიალა → «სუპერბლიცი» → 3 კითხვა, თითოეულს თავისი პასუხი → ანგარიში. ქულა მოაზროვნეებს ერგებათ,
   თუ სამივე პასუხი სწორია. პირველივე არასწორ პასუხზე ქულა ტელემაყურებლებს ერიცხებათ და პულტზე ჩნდება ღილაკი
   «ანგარიშზე გადასვლა» — დარჩენილი კითხვები შეგიძლიათ გამოტოვოთ.
 - **ანგარიში** ჩანს ყოველი სექტორის შემდეგ. პულტზე «სწორია / არასწორია» ერთი დაჭერით ასწორებს ანგარიშს;
   დაჭერილი ღილაკი პულტზე გამოიკვეთება (ხმა არ ისმის, პროექტორზე არაფერი ჩანს). +/− — ხელით შესწორება.
 - **დასასრული**: ბოლო სექტორის ანგარიშის შემდეგ «შემდეგი» აჩვენებს დასკვნით ეკრანს — საბოლოო ანგარიში, გამარჯვებული
   (ან ფრე) და მადლობა. ფინალის ადრე დასასრულებლად: პულტი → «ეკრანი» → «დასასრული».
-- **რედაქტორი** ერთ გვერდზეა: შენახვის მდგომარეობა, სახელები, კითხვები, ბლიცი, სუპერბლიცი, მუსიკა, სარეზერვო ასლი.
+- **რედაქტორი** ერთ გვერდზეა: შენახვის მდგომარეობა, სახელები, კითხვები, სუპერბლიცი, მუსიკა, სარეზერვო ასლი.
   «ფინალის თავიდან დაწყება» ასუფთავებს ბზრიალას და ანგარიშს (კითხვები და სურათები რჩება) — **ცდის შემდეგ აუცილებლად დააჭირეთ.**
   ფინალის დაწყების შემდეგ კითხვების დამატება, წაშლა და გადაადგილება იკეტება (სექტორები აირეოდა); ტექსტის შესწორება — არა.
 - **მუსიკა და ვიდეო**: შესავალი, პასუხის შემდეგ და ბზრიალას მუსიკა, ბზრიალას ტრიალის ხანგრძლივობა —
@@ -125,12 +125,12 @@ ADMIN_PASSWORD=ჩემი-პაროლი MONGODB_URI="mongodb+srv://..." n
 ## English summary
 
 A projector app for the Georgian school edition of *What? Where? When?*, now in **final-only mode**: a spinning wheel
-(10 questions + a blitz and a superblitz sector with 3 questions each) and an experts : viewers scoreboard.
+(10 questions + a superblitz sector with 3 questions; the blitz is no longer played) and an experts : viewers scoreboard.
 Everything of the first and second days is commented out with a `FINAL-ONLY:` marker, not deleted.
 
 - `#/screen` — the projected display (title, team, wheel, question, answer, scoreboard).
-- `#/control` — operator panel: live preview, run-of-show list, timer, «correct / wrong» verdicts, blitz skip.
-- `#/editor` — one page: save status and diagnostics, names, questions, blitz, superblitz, music, backups.
+- `#/control` — operator panel: live preview, run-of-show list, timer, «correct / wrong» verdicts, superblitz skip.
+- `#/editor` — one page: save status and diagnostics, names, questions, superblitz, music, backups.
 
 Online mode (MERN): `server/index.js` (Express 5) stores the game and scores in MongoDB (`MONGODB_URI`, also found under common
 other names, in a Render Secret File or in `.env`; see `server/env.js`) and files in GridFS,
