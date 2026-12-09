@@ -5,7 +5,7 @@ import { dbProblem, dropStash, logout, restoreStash, useCloud, type ServerInfo, 
 import { EXPERTS_LABEL, KIND_DEFAULTS, KIND_LABEL, makeQuestion, VIEWERS_LABEL } from '../lib/defaults'
 import { BLITZ_SIZE, finalStage } from '../lib/final'
 import { exportBackup, importBackup } from '../lib/io'
-import { questionNumber, wheelItems, wheelPlayed, wheelSectorCount } from '../lib/sequence'
+import { isPlayed, questionNumber, wheelItems, wheelPlayed, wheelSectorCount } from '../lib/sequence'
 import { gong } from '../lib/sound'
 import { resetFinal, updateGame, useStore } from '../lib/store'
 import type { Block, Game, Question, Stage } from '../lib/types'
@@ -39,7 +39,7 @@ export default function EditorPage() {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const links: [string, string][] = [
     ['ed-final', 'ფინალი'],
-    ...(stage?.blocks.map((b): [string, string] => [`ed-${b.id}`, blockName(stage, b)]) ?? []),
+    ...(stage?.blocks.filter(isPlayed).map((b): [string, string] => [`ed-${b.id}`, blockName(stage, b)]) ?? []),
     ['ed-sounds', 'მუსიკა'],
     ['ed-files', 'სარეზერვო ასლი'],
   ]
@@ -63,7 +63,8 @@ export default function EditorPage() {
           {stage ? (
             <>
               <FinalCard stage={stage} />
-              {stage.blocks.map((b) => (
+              {/* FINAL-ONLY: a saved blitz is hidden — it is no longer played */}
+              {stage.blocks.filter(isPlayed).map((b) => (
                 <BlockCard key={b.id} stage={stage} block={b} />
               ))}
             </>
@@ -286,9 +287,9 @@ function FinalCard({ stage }: { stage: Stage }) {
         </Field>
       </div>
       <p className="mt-5 max-w-4xl text-[13px] leading-relaxed text-stone-400">
-        ბზრიალაზე {sectors} სექტორია: ყოველი კითხვა — ერთი სექტორი, ბლიცი და სუპერბლიცი — თითო სექტორი {BLITZ_SIZE}-{BLITZ_SIZE} კითხვით.
-        თუ ისარი უკვე ნათამაშევ ან ცარიელ სექტორზე გაჩერდება, მიდის შემდეგი თავისუფალი (საათის ისრის მიმართულებით). ქულა: კითხვაზე — 1; ბლიცზე
-        და სუპერბლიცზე — 1, თუ სამივე პასუხი სწორია (ერთი შეცდომაც და ქულა ტელემაყურებლებს ერიცხებათ).
+        ბზრიალაზე {sectors} სექტორია: ყოველი კითხვა — ერთი სექტორი, სუპერბლიცი — ერთი სექტორი {BLITZ_SIZE} კითხვით.
+        თუ ისარი უკვე ნათამაშევ სექტორზე გაჩერდება, მიდის შემდეგი თავისუფალი (საათის ისრის მიმართულებით). ქულა: კითხვაზე — 1;
+        სუპერბლიცზე — 1, თუ სამივე პასუხი სწორია (ერთი შეცდომაც და ქულა ტელემაყურებლებს ერიცხებათ).
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-ink-700 bg-ink-900/70 p-3.5">
         <p className="text-[13.5px] text-stone-300">

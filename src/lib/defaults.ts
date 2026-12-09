@@ -92,7 +92,7 @@ export function makeDefaultGame(): Game {
       // makeStage('მეორე დღე', teams.slice(0, 4), [makeBlock('regular', 'ტური 1')]),
       { ...makeStage('ფინალი', teams.slice(0, 1), [
         makeBlock('regular', 'ძირითადი ტური'),
-        makeBlock('blitz'),
+        // FINAL-ONLY: the blitz is no longer played — makeBlock('blitz'),
         makeBlock('superblitz'),
       ]), format: 'final' },
     ],
