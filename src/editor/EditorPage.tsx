@@ -1,7 +1,7 @@
 import { ArrowUp, CloudCheck, CloudOff, Download, LoaderCircle, LogOut, Plus, RotateCcw, Trash2, TriangleAlert, Upload, Volume2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { AppHeader, Button, Card, Field, Input, SectionTitle, Textarea } from '../components/ui'
-import { dbProblem, dropStash, logout, restoreStash, useCloud, type StashEntry } from '../lib/cloud'
+import { dbProblem, dropStash, logout, restoreStash, useCloud, type ServerInfo, type StashEntry } from '../lib/cloud'
 import { EXPERTS_LABEL, KIND_DEFAULTS, KIND_LABEL, makeQuestion, VIEWERS_LABEL } from '../lib/defaults'
 import { BLITZ_SIZE, finalStage } from '../lib/final'
 import { exportBackup, importBackup } from '../lib/io'
@@ -92,6 +92,27 @@ const clock = (t: number) => new Date(t).toLocaleTimeString('ka-GE', { hour: '2-
 const dateTime = (t: number) =>
   new Date(t).toLocaleString('ka-GE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 
+/** Why the server keeps the data on its own disk, from what it can see of its settings (names only). */
+function noMongoText(s: ServerInfo) {
+  const st = s.setup
+  const parts = [`სერვერი MongoDB-ის მისამართს ვერ ხედავს${s.render ? ' — Render-ზე ასე შენახული ყოველი გადატვირთვისას იშლება' : ''}.`]
+  if (st?.emptyUri) parts.push('ცვლადი MONGODB_URI არსებობს, მაგრამ ცარიელია: ჩასვით მასში მთლიანი მისამართი, რომელიც იწყება mongodb+srv://.')
+  else if (st?.related.length)
+    parts.push(`სერვერი ხედავს ამ ცვლადებს: ${st.related.join(', ')}, მაგრამ არცერთში არ არის მისამართი, რომელიც იწყება mongodb+srv:// ან mongodb://.`)
+  else if (s.render)
+    parts.push(
+      `ამ სერვისს ასეთი ცვლადი საერთოდ არ აქვს. Render-ში გახსენით სწორედ ეს სერვისი${st?.service ? ` («${st.service}»)` : ''} → Environment → MONGODB_URI. თუ ცვლადი Environment Group-შია, ჯგუფი ამ სერვისზე უნდა იყოს მიბმული.`,
+    )
+  else parts.push('დააყენეთ MONGODB_URI (ან ჩაწერეთ ის .env ფაილში პროექტის საქაღალდეში) და სერვერი თავიდან ჩართეთ.')
+  if (s.render) {
+    const since = st?.startedAt
+      ? `სერვერი ჩაირთო ${dateTime(Date.parse(st.startedAt))}-ზე${st.commit ? ` (კომიტი ${st.commit}${st.branch ? `, ბრანჩი ${st.branch}` : ''})` : ''}. `
+      : ''
+    parts.push(`${since}ცვლადის დამატების ან შეცვლის შემდეგ სერვისი თავიდან უნდა გაეშვას: Render → Manual Deploy → «Deploy latest commit».`)
+  }
+  return parts.join(' ')
+}
+
 /** Where the data is saved, and in words what is wrong when it isn't. */
 function SaveCard() {
   const c = useCloud()
@@ -120,7 +141,7 @@ function SaveCard() {
   } else if (c.server?.storage === 'file') {
     tone = 'warn'
     title = 'ინახება სერვერზე, მაგრამ არა MongoDB-ში'
-    text = `სერვერზე MONGODB_URI არ არის მითითებული${c.server.render ? ' — Render-ზე ასე შენახული ყოველი გადატვირთვისას იშლება' : ''}. დაამატეთ Render → Environment → MONGODB_URI (იხილეთ README).`
+    text = noMongoText(c.server)
   } else if (!c.synced || c.status === 'saving') {
     tone = 'busy'
     title = c.synced ? 'ინახება…' : 'იტვირთება სერვერიდან…'

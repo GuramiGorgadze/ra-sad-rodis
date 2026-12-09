@@ -5,9 +5,11 @@
 // Environment variables
 //   ADMIN_PASSWORD   password for the editor / control panel (required on a public server)
 //   MONGODB_URI      MongoDB Atlas connection string; without it data is kept in ./data
+//                    (also found as MONGODB_URL, MONGO_URI…, in a Render Secret File or in .env: env.js)
 //   MONGODB_DB       database name (default: ra-sad-rodis)
 //   MEDIA_LIMIT_MB   largest picture / sound / video file in MB (default: 200)
 //   PORT             set automatically by Render
+import { settingsFiles, setupInfo } from './env.js' // first: it may fill process.env from files
 import crypto from 'node:crypto'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -86,7 +88,8 @@ api.post('/login', (req, res) => {
 
 api.use(auth)
 
-api.get('/status', (_req, res) => res.json(info()))
+// without MongoDB: what the server can see, so the editor can say why (names only, never values)
+api.get('/status', (_req, res) => res.json(storage.kind === 'file' ? { ...info(), setup: setupInfo() } : info()))
 
 api.get('/state', async (_req, res) => {
   const s = await storage.getState()
@@ -167,6 +170,14 @@ if (fs.existsSync(DIST)) {
 
 app.listen(PORT, () => {
   console.log(`რა? სად? როდის? → http://localhost:${PORT}  (storage: ${storage.kind}${PASSWORD ? ', password on' : ', NO PASSWORD'})`)
-  if (storage.kind === 'file' && process.env.RENDER)
-    console.warn('WARNING: MONGODB_URI is not set — data is kept on the temporary disk of Render and is lost on every restart.')
+  if (settingsFiles.length) console.log(`Settings also read from: ${settingsFiles.join(', ')}`)
+  if (storage.kind === 'file' && process.env.RENDER) {
+    const { related } = setupInfo()
+    console.warn('WARNING: no MongoDB address (MONGODB_URI) — data is kept on the temporary disk of Render and is lost on every restart.')
+    console.warn(
+      related.length
+        ? `  Variables with similar names: ${related.join(', ')} — none of them holds a mongodb+srv:// or mongodb:// address.`
+        : '  This service has no such variable: Render → this service → Environment → MONGODB_URI, then deploy again.',
+    )
+  }
 })

@@ -34,6 +34,17 @@ export interface ServerInfo {
   dbError: { kind: string; message: string } | null
   render: boolean
   mediaLimitMB: number
+  /** only without MongoDB: what the server can see of its setting (variable names, never values) */
+  setup?: ServerSetup
+}
+
+export interface ServerSetup {
+  related: string[]
+  emptyUri: boolean
+  service: string | null
+  branch: string | null
+  commit: string | null
+  startedAt: string
 }
 
 export interface StashEntry {
@@ -151,6 +162,7 @@ function setServer(info: Partial<ServerInfo>) {
       dbError: info.dbError !== undefined ? info.dbError : (prev?.dbError ?? null),
       render: info.render ?? prev?.render ?? false,
       mediaLimitMB: info.mediaLimitMB ?? prev?.mediaLimitMB ?? 15,
+      setup: info.storage === 'mongo' ? undefined : (info.setup ?? prev?.setup),
     },
   })
 }

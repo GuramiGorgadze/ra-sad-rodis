@@ -54,7 +54,9 @@ React-ის აპლიკაცია პროექტორისთვი
 2. **MongoDB-სთან კავშირის შეცდომისას სერვერი ითიშებოდა** (მაგ. Atlas-ის Network Access-ში Render-ის IP არ იყო ნებადართული).
    ახლა სერვერი მუშაობს, კავშირს თავიდან ცდილობს და აპლიკაციაში წერს, რა არის გასასწორებელი.
 3. **`MONGODB_URI`-ის გარეშე** მონაცემები ინახებოდა სერვერის დისკზე, რომელიც Render-ზე ყოველი გადატვირთვისას იშლება — აპლიკაცია კი
-   «შენახულია ონლაინ»-ს წერდა. ახლა წერს: «ინახება სერვერზე, მაგრამ არა MongoDB-ში».
+   «შენახულია ონლაინ»-ს წერდა. ახლა წერს: «ინახება სერვერზე, მაგრამ არა MongoDB-ში». სერვერი მხოლოდ ზუსტად `MONGODB_URI` სახელს
+   კითხულობდა (`MONGODB_URL` — L-ით — ვერ ჩანდა). ახლა პოულობს `MONGODB_URL`, `MONGO_URI`… სახელებსაც, Render-ის Secret File-სა და
+   `.env` ფაილსაც, ხოლო თუ მაინც ვერაფერს პოულობს, რედაქტორში წერს, რა ცვლადებს ხედავს, რომელი სერვისია და როდის ჩაირთო.
 4. **მძინარე უფასო Render სერვერი** ერთ წუთამდე იღვიძებს — აპლიკაცია 8 წამში ნებდებოდა და ჩუმად გადადიოდა «მხოლოდ ამ ბრაუზერში»
    რეჟიმზე. ახლა ელოდება და თავიდან ცდილობს.
 5. ბაზის მომხმარებელს თუ მხოლოდ კითხვის უფლება აქვს, ან უფასო Atlas-ის 512 მბ შეივსო — ახლა ესეც პირდაპირ იწერება.
@@ -67,8 +69,10 @@ React-ის აპლიკაცია პროექტორისთვი
 
 1. Render-ზე სერვისი უნდა იყოს **Web Service** (არა Static Site): Build Command `npm install && npm run build`,
    Start Command `npm start`.
-2. Render → Environment: **`MONGODB_URI`** (Atlas → Connect → Drivers → დააკოპირეთ; `<password>` ჩაანაცვლეთ ბაზის მომხმარებლის
-   პაროლით) და **`ADMIN_PASSWORD`**.
+2. Render → **სწორედ ის სერვისი, რომლის მისამართსაც ხსნით** → Environment: **`MONGODB_URI`** (Atlas → Connect → Drivers →
+   დააკოპირეთ მთლიანად, `mongodb+srv://`-ით; `<password>` ჩაანაცვლეთ ბაზის მომხმარებლის პაროლით) და **`ADMIN_PASSWORD`**.
+   თუ ცვლადი Environment Group-შია, ჯგუფი ამ სერვისზე უნდა იყოს მიბმული. ცვლადის დამატების ან შეცვლის შემდეგ სერვისი თავიდან
+   უნდა გაეშვას: «Manual Deploy» → «Deploy latest commit».
 3. MongoDB Atlas → **Network Access** → «Add IP Address» → «Allow access from anywhere» (`0.0.0.0/0`) — Render-ის IP იცვლება.
 4. Atlas → **Database Access**: მომხმარებელს უნდა ჰქონდეს «Read and write to any database». თუ მის პაროლში არის `@ : / ? #`,
    შეცვალეთ პაროლი მხოლოდ ასოებითა და ციფრებით.
@@ -106,7 +110,7 @@ ADMIN_PASSWORD=ჩემი-პაროლი MONGODB_URI="mongodb+srv://..." n
 | ცვლადი | რისთვის |
 |---|---|
 | `ADMIN_PASSWORD` | პაროლი შესასვლელად (აუცილებელია საჯარო სერვერზე; ნებისმიერი ენით) |
-| `MONGODB_URI` | MongoDB Atlas-ის მისამართი. თუ არ არის — მონაცემები ინახება `data/` საქაღალდეში (Render-ზე იშლება!) |
+| `MONGODB_URI` | MongoDB Atlas-ის მისამართი (სერვერი პოულობს `MONGODB_URL`, `MONGO_URI`… სახელითაც, Render-ის Secret File-ში ან `.env` ფაილში). თუ არ არის — მონაცემები ინახება `data/` საქაღალდეში (Render-ზე იშლება!) |
 | `MONGODB_DB` | ბაზის სახელი (ნაგულისხმევი: `ra-sad-rodis`) |
 | `MEDIA_LIMIT_MB` | ერთი ატვირთული ფაილის მაქსიმუმი მეგაბაიტებში (ნაგულისხმევი: 200) |
 
@@ -126,7 +130,8 @@ Everything of the first and second days is commented out with a `FINAL-ONLY:` ma
 - `#/control` — operator panel: live preview, run-of-show list, timer, «correct / wrong» verdicts, blitz skip.
 - `#/editor` — one page: save status and diagnostics, names, questions, blitz, superblitz, music, backups.
 
-Online mode (MERN): `server/index.js` (Express 5) stores the game and scores in MongoDB (`MONGODB_URI`) and files in GridFS,
+Online mode (MERN): `server/index.js` (Express 5) stores the game and scores in MongoDB (`MONGODB_URI`, also found under common
+other names, in a Render Secret File or in `.env`; see `server/env.js`) and files in GridFS,
 protected by `ADMIN_PASSWORD` (sent URI-encoded, so non-Latin passwords work). The server starts even when MongoDB is
 unreachable and keeps retrying; the client autosaves with per-part revisions, keeps unsaved changes in `localStorage`
 until the server has them, never uploads before it has loaded the server's copy once, stashes a replaced local copy

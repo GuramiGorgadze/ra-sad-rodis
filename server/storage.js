@@ -1,5 +1,5 @@
 // Two interchangeable storage back-ends with the same methods:
-//   • MongoDB   — used when MONGODB_URI is set (Render + MongoDB Atlas)
+//   • MongoDB   — used when a MongoDB address is set: MONGODB_URI (see env.js) — Render + MongoDB Atlas
 //   • JSON files — used otherwise (local computer, no database needed)
 //
 // Pictures, sounds and videos are streamed: in MongoDB they go to GridFS (bucket «media»),
@@ -11,6 +11,7 @@ import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { GridFSBucket, MongoClient } from 'mongodb'
+import { findMongoUri } from './env.js'
 
 const EMPTY = { game: null, gameRev: 0, scores: null, scoresRev: 0 }
 
@@ -42,8 +43,11 @@ const limiter = (limit) => {
 }
 
 export function createStorage(log = console) {
-  const uri = process.env.MONGODB_URI?.trim()
-  if (uri) return mongoStorage(uri, log)
+  const { uri, from } = findMongoUri()
+  if (uri) {
+    if (from !== 'MONGODB_URI') log.log(`MongoDB: using the address from «${from}» (the usual name is MONGODB_URI)`)
+    return mongoStorage(uri, log)
+  }
   return fileStorage(process.env.DATA_DIR || path.resolve('data'))
 }
 
