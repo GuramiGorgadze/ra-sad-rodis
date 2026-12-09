@@ -12,7 +12,7 @@ export interface Step {
 }
 
 export const stepKey = (s: { scene: Scene; stageId: ID | null; blockId: ID | null; qIndex: number }) => {
-  const noBlock = s.scene === 'title' || s.scene === 'teams'
+  const noBlock = s.scene === 'title' || s.scene === 'teams' || s.scene === 'end'
   const noQ = noBlock || s.scene === 'block' || s.scene === 'recap' || s.scene === 'break'
   return `${s.scene}|${s.stageId ?? ''}|${noBlock ? '' : (s.blockId ?? '')}|${noQ ? 0 : s.qIndex}`
 }
@@ -83,6 +83,8 @@ export function buildSequence(game: Game, scores?: Scores): Step[] {
         }
       })
       if (played.length < items.length) push('wheel', stage.id, null, played.length, `ბზრიალა ${played.length + 1}`)
+      // every sector played: the closing screen comes last
+      else if (items.length) push('end', stage.id, null, 0, 'დასასრული')
       continue
     }
     // FINAL-ONLY: the regular format of the first and second days (questions → answers → results → break).

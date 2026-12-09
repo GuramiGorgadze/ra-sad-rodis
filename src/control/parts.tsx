@@ -2,6 +2,7 @@ import {
   CircleCheck,
   CircleHelp,
   Coffee,
+  Flag,
   ImageIcon,
   Layers,
   ListChecks,
@@ -30,6 +31,7 @@ export const SCENE_ICON: Record<Scene, LucideIcon> = {
   break: Coffee,
   blank: Square,
   wheel: RotateCw,
+  end: Flag,
 }
 
 export const SCENE_NAME: Record<Scene, string> = {
@@ -43,6 +45,7 @@ export const SCENE_NAME: Record<Scene, string> = {
   break: 'შესვენება',
   blank: 'შავი ეკრანი',
   wheel: 'ბზრიალა',
+  end: 'დასასრული',
 }
 
 /** Live, scaled copy of the projector screen. */
