@@ -60,8 +60,11 @@ export function finalScore(stage: Stage, scores: Scores, answered: Set<ID>) {
   for (const b of stage.blocks) {
     if (b.kind === 'regular') {
       for (const q of b.questions) if (answered.has(q.id)) ok(q.id) ? experts++ : viewers++
-    } else if (b.questions.length && b.questions.every((q) => answered.has(q.id))) {
-      b.questions.every((q) => ok(q.id)) ? experts++ : viewers++
+    } else if (b.questions.length) {
+      const shown = b.questions.filter((q) => answered.has(q.id))
+      // one wrong answer loses the whole blitz — even if its other questions are skipped
+      if (shown.some((q) => !ok(q.id))) viewers++
+      else if (shown.length === b.questions.length) experts++
     }
   }
   const adj = scores.adjust[stage.id] ?? {}

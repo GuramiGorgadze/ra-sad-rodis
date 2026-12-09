@@ -67,7 +67,9 @@ export function makeStage(title: string, teams: Team[], blocks: Block[]): Stage 
 }
 
 export function makeDefaultGame(): Game {
-  const teams: Team[] = Array.from({ length: 8 }, (_, i) => ({ id: uid('t'), name: `გუნდი ${i + 1}` }))
+  // FINAL-ONLY: one team plays the final. Before: eight teams for the first and second days.
+  // const teams: Team[] = Array.from({ length: 8 }, (_, i) => ({ id: uid('t'), name: `გუნდი ${i + 1}` }))
+  const teams: Team[] = [{ id: uid('t'), name: 'გუნდი' }]
   return {
     version: 1,
     settings: {
@@ -85,8 +87,9 @@ export function makeDefaultGame(): Game {
     },
     teams,
     stages: [
-      makeStage('პირველი დღე', teams, [makeBlock('regular', 'ტური 1')]),
-      makeStage('მეორე დღე', teams.slice(0, 4), [makeBlock('regular', 'ტური 1')]),
+      // FINAL-ONLY: the first and second days are over.
+      // makeStage('პირველი დღე', teams, [makeBlock('regular', 'ტური 1')]),
+      // makeStage('მეორე დღე', teams.slice(0, 4), [makeBlock('regular', 'ტური 1')]),
       { ...makeStage('ფინალი', teams.slice(0, 1), [
         makeBlock('regular', 'ძირითადი ტური'),
         makeBlock('blitz'),
@@ -103,7 +106,8 @@ export const idleTimer = { id: 0, duration: 60, endsAt: null, pausedLeft: null }
 export function makeDefaultShow(game: Game): Show {
   return {
     scene: 'title',
-    stageId: game.stages[0]?.id ?? null,
+    // FINAL-ONLY: start on the final (before: on the first stage)
+    stageId: (game.stages.find((s) => s.format === 'final') ?? game.stages[0])?.id ?? null,
     blockId: null,
     qIndex: 0,
     reveal: -1,

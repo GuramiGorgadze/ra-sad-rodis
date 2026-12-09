@@ -1,4 +1,5 @@
 import { emptyScores, makeBlock, makeDefaultGame, usedMediaIds } from './defaults'
+import { TooBigError } from './cloud'
 import { allImageIds, blobToDataUrl, clearImages, dataUrlToBlob, deleteImage, getImage, putImage } from './media'
 import { replaceAll, useStore } from './store'
 import type { Game, Scores } from './types'
@@ -14,8 +15,11 @@ interface BackupFile {
 
 const usedImageIds = (game: Game) => new Set(usedMediaIds(game))
 
-export async function exportBackup() {
-  const { game, scores } = useStore.getState()
+/** Downloads the game (or the given copy of it) as one .json file, pictures included. */
+export async function exportBackup(copy: { game?: Game; scores?: Scores } = {}) {
+  const st = useStore.getState()
+  const game = copy.game ?? st.game
+  const scores = copy.scores ?? st.scores
   const media: Record<string, string> = {}
   for (const id of usedImageIds(game)) {
     const blob = await getImage(id)
@@ -35,8 +39,14 @@ export async function exportBackup() {
 export async function importBackup(file: File) {
   const data = JSON.parse(await file.text()) as BackupFile
   if (data?.app !== 'ra-sad-rodis' || !data.game?.stages) throw new Error('ეს ფაილი თამაშის სარეზერვო ასლი არ არის.')
-  await clearImages()
-  for (const [id, url] of Object.entries(data.media ?? {})) await putImage(await dataUrlToBlob(url), id)
+  // only this computer's files are replaced; files on the server are kept (they are only ever added)
+  await clearImages({ online: false })
+  for (const [id, url] of Object.entries(data.media ?? {})) {
+    // a file too big for the server stays on this computer (the editor says so)
+    await putImage(await dataUrlToBlob(url), id).catch((e) => {
+      if (!(e instanceof TooBigError)) throw e
+    })
+  }
   replaceAll(data.game, data.scores ?? emptyScores())
 }
 

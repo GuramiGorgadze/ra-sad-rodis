@@ -51,10 +51,11 @@ export const deleteImage = (id: string) => {
   return tx<undefined>('readwrite', (s) => s.delete(id))
 }
 export const allImageIds = () => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String))
-export const clearImages = async () => {
+/** Empties this computer's file store (and the server's too, unless `online: false`). */
+export const clearImages = async ({ online = true }: { online?: boolean } = {}) => {
   urlCache.forEach((u) => URL.revokeObjectURL(u))
   urlCache.clear()
-  await removeAllImagesOnline()
+  if (online) await removeAllImagesOnline()
   return tx<undefined>('readwrite', (s) => s.clear())
 }
 

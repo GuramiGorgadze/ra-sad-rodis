@@ -6,7 +6,8 @@ import { openScreenWindow } from './components/ui'
 import { LoginScreen, Splash } from './components/cloudui'
 import { useCloud } from './lib/cloud'
 import ControlPage from './control/ControlPage'
-import ScoresPage from './control/ScoresPage'
+// FINAL-ONLY: the scores table of the first and second days (the final has its own score on the control panel).
+// import ScoresPage from './control/ScoresPage'
 import EditorPage from './editor/EditorPage'
 import ScreenPage from './screen/ScreenPage'
 
@@ -34,7 +35,7 @@ export default function App() {
   if (needLogin) return <LoginScreen role={path === '/screen' ? 'screen' : 'app'} />
   if (path === '/screen') return <ScreenPage />
   if (path === '/control') return <ControlPage />
-  if (path === '/scores') return <ScoresPage />
+  // FINAL-ONLY: if (path === '/scores') return <ScoresPage />
   if (path === '/editor') return <EditorPage />
   return <Home />
 }
@@ -51,13 +52,13 @@ function Home() {
     {
       icon: SlidersHorizontal,
       title: 'პულტი',
-      text: 'კითხვების გადართვა, ტაიმერი, ქულები. ეს ეკრანი მხოლოდ თქვენ გიჩანთ.',
+      text: 'ბზრიალა, ტაიმერი, «სწორია / არასწორია» და ანგარიში. ეს ეკრანი მხოლოდ თქვენ გიჩანთ.',
       href: '#/control',
     },
     {
       icon: PencilRuler,
       title: 'რედაქტორი',
-      text: 'გუნდები, ეტაპები, კითხვების სურათები და პასუხები.',
+      text: 'ფინალის კითხვები და პასუხები, ბლიცი, სუპერბლიცი, მუსიკა. ყველაფერი ავტომატურად ინახება.',
       href: '#/editor',
     },
   ]
@@ -72,7 +73,7 @@ function Home() {
             რა<span className="text-brass">?</span> სად<span className="text-brass">?</span> როდის<span className="text-brass">?</span>
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-300">
-            სკოლის ინტელექტუალური თამაშის ეკრანი: კითხვის ნომერი და სურათი, ტაიმერი, პასუხები, შედეგები და შესვენება.
+            ფინალი: ბზრიალა, კითხვები, ბლიცი და სუპერბლიცი, ანგარიში «მოაზროვნეები : ტელემაყურებლები».
           </p>
         </div>
 
@@ -108,9 +109,9 @@ function Home() {
 
         <div className="mt-12 grid gap-6 rounded-2xl border border-ink-700/70 bg-ink-900/60 p-6 md:grid-cols-3">
           {[
-            ['1', 'მოამზადეთ', 'რედაქტორში ჩაწერეთ გუნდების სახელები, ატვირთეთ სურათები და პასუხები. გააკეთეთ სარეზერვო ასლი.'],
+            ['1', 'მოამზადეთ', 'რედაქტორში ჩაწერეთ გუნდის სახელი, კითხვები და პასუხები, ატვირთეთ სურათები. გააკეთეთ სარეზერვო ასლი.'],
             ['2', 'ჩართეთ პროექტორი', 'ლეპტოპზე აირჩიეთ «Extend» (Win + P). გახსენით პროექტორის ეკრანი, გადაიტანეთ მეორე ეკრანზე, დააჭირეთ F.'],
-            ['3', 'წაიყვანეთ თამაში', 'პულტიდან: → შემდეგი, Space — ტაიმერი, ✓ — სწორი პასუხები. ქულები მხოლოდ თქვენთან ჩანს.'],
+            ['3', 'წაიყვანეთ თამაში', 'პულტიდან: → ბზრიალა და შემდეგი, Space — ტაიმერი, «სწორია / არასწორია» — ვის ერგება ქულა.'],
           ].map(([n, t, d]) => (
             <div key={n} className="flex gap-4">
               <span className="num text-4xl leading-none text-brass">{n}</span>

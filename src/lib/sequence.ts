@@ -51,9 +51,13 @@ export function buildSequence(game: Game, scores?: Scores): Step[] {
   const push = (scene: Scene, stageId: ID, blockId: ID | null, qIndex: number, label: string) =>
     out.push({ key: stepKey({ scene, stageId, blockId, qIndex }), scene, stageId, blockId, qIndex, label })
 
+  // FINAL-ONLY: only the final is played now (the first stage in the «final» format).
+  // The other stages stay in the saved data but are skipped.
+  const theFinal = game.stages.find(isFinalStage)
   for (const stage of game.stages) {
+    if (stage !== theFinal) continue
     push('title', stage.id, null, 0, 'სათაური')
-    push('teams', stage.id, null, 0, 'გუნდები')
+    push('teams', stage.id, null, 0, stage.teamIds.length === 1 ? 'გუნდი' : 'გუნდები')
     if (isFinalStage(stage)) {
       // order of questions is decided by the wheel, one spin at a time
       const items = wheelItems(stage)
@@ -81,22 +85,23 @@ export function buildSequence(game: Game, scores?: Scores): Step[] {
       if (played.length < items.length) push('wheel', stage.id, null, played.length, `ბზრიალა ${played.length + 1}`)
       continue
     }
-    stage.blocks.forEach((block, bi) => {
-      const n = block.questions.length
-      if (needsBlockIntro(stage, block)) push('block', stage.id, block.id, 0, block.title || KIND_LABEL[block.kind])
-      if (stage.answerMode === 'each') {
-        for (let i = 0; i < n; i++) {
-          push('question', stage.id, block.id, i, `კითხვა ${i + 1}`)
-          push('answer', stage.id, block.id, i, `პასუხი ${i + 1}`)
-        }
-      } else {
-        for (let i = 0; i < n; i++) push('question', stage.id, block.id, i, `კითხვა ${i + 1}`)
-        for (let i = 0; i < n; i++) push('answer', stage.id, block.id, i, `პასუხი ${i + 1}`)
-      }
-      if (n > 1) push('recap', stage.id, block.id, 0, 'ყველა პასუხი')
-      push('results', stage.id, block.id, Math.max(0, n - 1), 'შედეგები')
-      if (bi < stage.blocks.length - 1) push('break', stage.id, block.id, 0, 'შესვენება')
-    })
+    // FINAL-ONLY: the regular format of the first and second days (questions → answers → results → break).
+    // stage.blocks.forEach((block, bi) => {
+    //   const n = block.questions.length
+    //   if (needsBlockIntro(stage, block)) push('block', stage.id, block.id, 0, block.title || KIND_LABEL[block.kind])
+    //   if (stage.answerMode === 'each') {
+    //     for (let i = 0; i < n; i++) {
+    //       push('question', stage.id, block.id, i, `კითხვა ${i + 1}`)
+    //       push('answer', stage.id, block.id, i, `პასუხი ${i + 1}`)
+    //     }
+    //   } else {
+    //     for (let i = 0; i < n; i++) push('question', stage.id, block.id, i, `კითხვა ${i + 1}`)
+    //     for (let i = 0; i < n; i++) push('answer', stage.id, block.id, i, `პასუხი ${i + 1}`)
+    //   }
+    //   if (n > 1) push('recap', stage.id, block.id, 0, 'ყველა პასუხი')
+    //   push('results', stage.id, block.id, Math.max(0, n - 1), 'შედეგები')
+    //   if (bi < stage.blocks.length - 1) push('break', stage.id, block.id, 0, 'შესვენება')
+    // })
   }
   return out
 }

@@ -112,7 +112,7 @@ export function TeamsScene({ state }: SceneProps) {
         <Caps className="text-[2.2vh] text-stone-400">{stage?.title ?? ''}</Caps>
       </motion.div>
       <motion.h2 {...rise(0.2)} className="mb-[6vh] font-display text-[8vh] font-semibold tracking-[0.12em] text-brass">
-        {mt('გუნდები')}
+        {mt(n === 1 ? 'გუნდი' : 'გუნდები')}
       </motion.h2>
       <div className="grid w-full max-w-[88vw] gap-[2.2vh]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {teams.map((t, i) => (

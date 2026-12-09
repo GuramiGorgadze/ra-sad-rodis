@@ -1,4 +1,5 @@
-import { MonitorPlay, PencilRuler, SlidersHorizontal, Table2 } from 'lucide-react'
+import { MonitorPlay, PencilRuler, SlidersHorizontal } from 'lucide-react'
+// FINAL-ONLY: import { Table2 } from 'lucide-react' — icon of the scores page
 import { Children } from 'react'
 import { mt } from '../lib/defaults'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
@@ -112,7 +113,8 @@ export function openScreenWindow() {
 
 const NAV = [
   { href: '#/control', label: 'პულტი', icon: SlidersHorizontal },
-  { href: '#/scores', label: 'ქულები', icon: Table2 },
+  // FINAL-ONLY: the scores table of the first and second days.
+  // { href: '#/scores', label: 'ქულები', icon: Table2 },
   { href: '#/editor', label: 'რედაქტორი', icon: PencilRuler },
 ]
 
@@ -154,7 +156,7 @@ export function AppHeader({ route, right }: { route: string; right?: ReactNode }
       </div>
       {err && (
         <div className="bg-ember-600/30 px-6 py-1.5 text-center text-[13px] text-ember-300">
-          მონაცემების შენახვა ვერ მოხერხდა (მეხსიერება სავსეა?). გააკეთეთ სარეზერვო ასლი რედაქტორში.
+          მონაცემების შენახვა ამ ბრაუზერში ვერ მოხერხდა (მეხსიერება სავსეა?). გააკეთეთ სარეზერვო ასლი რედაქტორში.
         </div>
       )}
     </header>

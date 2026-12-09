@@ -1,12 +1,15 @@
-import { Check, ChevronLeft, ChevronRight, Coffee, FastForward, Film, ImageIcon, Lock, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, ListChecks, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, FastForward, Film, ImageIcon, Lock, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, SkipForward, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+// FINAL-ONLY: used by the per-team scoring, «all answers» and the break (first and second days), commented out below.
+// import { Coffee, ListChecks } from 'lucide-react'
+// import { useState } from 'react'
 import { Caps, Kbd } from '../components/bits'
 import { AppHeader, Button, Card, SectionTitle } from '../components/ui'
 import { StoredImage } from '../components/bits'
 import { answeredUpTo, buildSequence, getBlock, getStage, isFinalStage, positionIn, questionNumber, wheelItems, wheelPlayed, wheelSectorCount } from '../lib/sequence'
 import { finalScore, VIEWERS_ID } from '../lib/scoring'
 import { setMusicPaused, useBackgroundMusic, useMusic, useVerdictSound } from '../lib/music'
-import { EXPERTS_LABEL, soundsOf, VIEWERS_LABEL } from '../lib/defaults'
+import { EXPERTS_LABEL, KIND_LABEL, soundsOf, VIEWERS_LABEL } from '../lib/defaults'
 import {
   addTime,
   bumpAdjust,
@@ -18,16 +21,18 @@ import {
   videoCommand,
   wheelState,
   currentIndex,
+  goTo,
   next,
   pauseTimer,
   prev,
   resetTimer,
   resume,
   resumeTimer,
-  setMark,
-  setShow,
+  // FINAL-ONLY: setMark, setShow and startBreak were used by the per-team scoring and the break.
+  // setMark,
+  // setShow,
   showScene,
-  startBreak,
+  // startBreak,
   startTimer,
   toggleTimer,
   updateGame,
@@ -70,14 +75,16 @@ export default function ControlPage() {
         else showScene('blank')
       }
       else if (k === 'r' || k === 'R') showScene('results')
-      else if (/^[1-9]$/.test(k)) {
-        const { game, show, scores } = useStore.getState()
-        const stage = getStage(game, show.stageId)
-        const q = getBlock(game, show.stageId, show.blockId)?.questions[show.qIndex]
-        const tid = stage?.teamIds[Number(k) - 1]
-        if (!stage || !q || !tid || (show.scene !== 'question' && show.scene !== 'answer')) return
-        setMark(stage.id, q.id, tid, !scores.marks[stage.id]?.[q.id]?.[tid])
-      } else return
+      // FINAL-ONLY: keys 1–9 marked a correct answer for team 1–9 (first and second days).
+      // else if (/^[1-9]$/.test(k)) {
+      //   const { game, show, scores } = useStore.getState()
+      //   const stage = getStage(game, show.stageId)
+      //   const q = getBlock(game, show.stageId, show.blockId)?.questions[show.qIndex]
+      //   const tid = stage?.teamIds[Number(k) - 1]
+      //   if (!stage || !q || !tid || (show.scene !== 'question' && show.scene !== 'answer')) return
+      //   setMark(stage.id, q.id, tid, !scores.marks[stage.id]?.[q.id]?.[tid])
+      // }
+      else return
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
@@ -151,6 +158,7 @@ export default function ControlPage() {
               </span>
             </Button>
           </div>
+          <BlitzLostCard />
           <WheelCard />
           <HostCard />
         </section>
@@ -161,7 +169,8 @@ export default function ControlPage() {
           <VideoCard />
           <TimerCard />
           <FinalScoreCard />
-          <ScoringCard />
+          {/* FINAL-ONLY: per-team marks of the first and second days — the final is scored with «სწორია / არასწორია».
+          <ScoringCard /> */}
           <ScreenCard />
         </aside>
       </main>
@@ -174,21 +183,32 @@ export default function ControlPage() {
 function HostCard() {
   const game = useStore((s) => s.game)
   const show = useStore((s) => s.show)
+  const scores = useStore((s) => s.scores)
   const stage = getStage(game, show.stageId)
   const block = getBlock(game, show.stageId, show.blockId)
   const q = block?.questions[show.qIndex]
   const onQuestion = show.scene === 'question' || show.scene === 'answer'
   if (!stage || !block || !q || !onQuestion) {
     const Icon = SCENE_ICON[show.scene]
+    // at the start of the final, sectors already played are most likely left over from a test
+    const played = stage ? wheelPlayed(scores, stage.id).length : 0
+    const leftover = played > 0 && (show.scene === 'title' || show.scene === 'teams')
     return (
-      <Card className="flex items-center gap-4 p-5">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-ink-800 text-brass-400 ring-1 ring-ink-700">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <div>
-          <p className="font-display font-semibold text-parchment-100">{SCENE_NAME[show.scene]}</p>
-          <p className="text-[13px] text-stone-400">{stage?.title}</p>
+      <Card className="p-5">
+        <div className="flex items-center gap-4">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-ink-800 text-brass-400 ring-1 ring-ink-700">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="font-display font-semibold text-parchment-100">{SCENE_NAME[show.scene]}</p>
+            <p className="text-[13px] text-stone-400">{stage?.title}</p>
+          </div>
         </div>
+        {leftover && (
+          <p className="mt-4 rounded-lg bg-brass-400/[0.07] px-3 py-2 text-[13px] leading-relaxed text-brass-300 ring-1 ring-brass-400/25">
+            ბზრიალა უკვე დატრიალდა ({played} სექტორი ნათამაშევია). თუ ეს ცდა იყო, ფინალის წინ: რედაქტორი → «ფინალის თავიდან დაწყება».
+          </p>
+        )}
       </Card>
     )
   }
@@ -199,7 +219,8 @@ function HostCard() {
         <span className="num text-4xl leading-none text-brass">{num}</span>
         <Caps className="text-[12px] text-stone-400">{`${stage.title} · ${block.title}`}</Caps>
         <span className="ml-auto text-[12.5px] text-stone-400">
-          {q.timer} წმ · {q.points} ქულა
+          {/* FINAL-ONLY: points don't matter in the final (before: «{q.timer} წმ · {q.points} ქულა») */}
+          {q.timer} წმ
         </span>
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -289,73 +310,75 @@ function TimerCard() {
   )
 }
 
-/* ───────────── quick scoring for the current question ───────────── */
-
-function ScoringCard() {
-  const game = useStore((s) => s.game)
-  const show = useStore((s) => s.show)
-  const marks = useStore((s) => s.scores.marks)
-  const stage = getStage(game, show.stageId)
-  const block = getBlock(game, show.stageId, show.blockId)
-  const q = block?.questions[show.qIndex]
-  if (!stage || !block || !q || show.scene === 'wheel') return null
-  const num = questionNumber(stage, block.id, show.qIndex)
-  const qMarks = marks[stage.id]?.[q.id] ?? {}
-  const teams = stage.teamIds.map((id) => game.teams.find((t) => t.id === id)).filter(Boolean) as { id: string; name: string }[]
-  const count = teams.filter((t) => qMarks[t.id]).length
-  return (
-    <Card className="p-4">
-      <SectionTitle aside={<span className="text-[12.5px] text-stone-400">{count} / {teams.length}</span>}>
-        სწორი პასუხი · კითხვა {num}
-      </SectionTitle>
-      <ul className="flex flex-col gap-1.5">
-        {teams.map((t, i) => {
-          const on = !!qMarks[t.id]
-          return (
-            <li key={t.id}>
-              <button
-                onClick={() => setMark(stage.id, q.id, t.id, !on)}
-                aria-pressed={on}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-left text-[14px] transition-colors ${on ? 'border-sage-400/50 bg-sage-400/12 text-parchment-50' : 'border-ink-700 bg-ink-900 text-stone-300 hover:border-ink-600 hover:text-parchment-100'}`}
-              >
-                <span
-                  className={`flex size-6 shrink-0 items-center justify-center rounded-md ${on ? 'bg-sage-400 text-ink-950' : 'bg-ink-800 text-transparent ring-1 ring-ink-600'}`}
-                >
-                  <Check className="size-4" strokeWidth={3} aria-hidden />
-                </span>
-                <span className="truncate font-semibold">{t.name}</span>
-                {i < 9 && <span className="ml-auto"><Kbd>{i + 1}</Kbd></span>}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <a href="#/scores" className="mt-3 inline-block cursor-pointer text-[12.5px] font-semibold text-brass-400 hover:text-brass-300">
-        სრული ცხრილი და კორექცია →
-      </a>
-    </Card>
-  )
-}
+/* FINAL-ONLY: quick per-team scoring of the first and second days. */
+// /* ───────────── quick scoring for the current question ───────────── */
+//
+// function ScoringCard() {
+//   const game = useStore((s) => s.game)
+//   const show = useStore((s) => s.show)
+//   const marks = useStore((s) => s.scores.marks)
+//   const stage = getStage(game, show.stageId)
+//   const block = getBlock(game, show.stageId, show.blockId)
+//   const q = block?.questions[show.qIndex]
+//   if (!stage || !block || !q || show.scene === 'wheel') return null
+//   const num = questionNumber(stage, block.id, show.qIndex)
+//   const qMarks = marks[stage.id]?.[q.id] ?? {}
+//   const teams = stage.teamIds.map((id) => game.teams.find((t) => t.id === id)).filter(Boolean) as { id: string; name: string }[]
+//   const count = teams.filter((t) => qMarks[t.id]).length
+//   return (
+//     <Card className="p-4">
+//       <SectionTitle aside={<span className="text-[12.5px] text-stone-400">{count} / {teams.length}</span>}>
+//         სწორი პასუხი · კითხვა {num}
+//       </SectionTitle>
+//       <ul className="flex flex-col gap-1.5">
+//         {teams.map((t, i) => {
+//           const on = !!qMarks[t.id]
+//           return (
+//             <li key={t.id}>
+//               <button
+//                 onClick={() => setMark(stage.id, q.id, t.id, !on)}
+//                 aria-pressed={on}
+//                 className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-left text-[14px] transition-colors ${on ? 'border-sage-400/50 bg-sage-400/12 text-parchment-50' : 'border-ink-700 bg-ink-900 text-stone-300 hover:border-ink-600 hover:text-parchment-100'}`}
+//               >
+//                 <span
+//                   className={`flex size-6 shrink-0 items-center justify-center rounded-md ${on ? 'bg-sage-400 text-ink-950' : 'bg-ink-800 text-transparent ring-1 ring-ink-600'}`}
+//                 >
+//                   <Check className="size-4" strokeWidth={3} aria-hidden />
+//                 </span>
+//                 <span className="truncate font-semibold">{t.name}</span>
+//                 {i < 9 && <span className="ml-auto"><Kbd>{i + 1}</Kbd></span>}
+//               </button>
+//             </li>
+//           )
+//         })}
+//       </ul>
+//       <a href="#/scores" className="mt-3 inline-block cursor-pointer text-[12.5px] font-semibold text-brass-400 hover:text-brass-300">
+//         სრული ცხრილი და კორექცია →
+//       </a>
+//     </Card>
+//   )
+// }
 
 /* ───────────── quick screens ───────────── */
 
 function ScreenCard() {
-  const game = useStore((s) => s.game)
   const show = useStore((s) => s.show)
-  const [mins, setMins] = useState(game.settings.breakMinutes)
+  // FINAL-ONLY: «all answers», the break and row-by-row results belong to the first and second days.
+  // const game = useStore((s) => s.game)
+  // const [mins, setMins] = useState(game.settings.breakMinutes)
   const tile = (active: boolean) =>
     `flex h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-[12.5px] font-semibold transition-colors ${active ? 'border-brass-400/60 bg-brass-400/12 text-parchment-50' : 'border-ink-700 bg-ink-900 text-stone-300 hover:border-ink-600 hover:text-parchment-100'}`
   const items = [
     { scene: 'title' as const, icon: Type, label: 'სათაური' },
-    { scene: 'teams' as const, icon: Users, label: 'გუნდები' },
-    { scene: 'recap' as const, icon: ListChecks, label: 'ყველა პასუხი' },
-    { scene: 'results' as const, icon: Trophy, label: 'შედეგები' },
+    { scene: 'teams' as const, icon: Users, label: 'გუნდი' },
+    // FINAL-ONLY: { scene: 'recap' as const, icon: ListChecks, label: 'ყველა პასუხი' },
+    { scene: 'results' as const, icon: Trophy, label: 'ანგარიში' },
     { scene: 'blank' as const, icon: Square, label: 'შავი ეკრანი' },
   ]
   return (
     <Card className="p-4">
       <SectionTitle>ეკრანი</SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {items.map(({ scene, icon: Icon, label }) => (
           <button
             key={scene}
@@ -369,11 +392,13 @@ function ScreenCard() {
             {label}
           </button>
         ))}
+        {/* FINAL-ONLY: the break tile (first and second days), see below. */}
+      </div>
+      {/* FINAL-ONLY: the break with its minutes, and results row by row (first and second days):
         <button className={tile(show.scene === 'break')} onClick={() => startBreak(mins)}>
           <Coffee className="size-4.5 text-brass-400" aria-hidden />
           შესვენება
         </button>
-      </div>
       <div className="mt-3 flex items-center gap-2 text-[13px] text-stone-300">
         <label htmlFor="brk" className="whitespace-nowrap">შესვენება:</label>
         <input
@@ -400,7 +425,7 @@ function ScreenCard() {
           className="size-4 accent-[#e3b65c]"
         />
         შედეგები სათითაოდ (ბოლო ადგილიდან, ღილაკით →)
-      </label>
+      </label> */}
     </Card>
   )
 }
@@ -484,6 +509,37 @@ function WheelCard() {
   )
 }
 
+/* ───────────── final stage: a lost blitz ends early ───────────── */
+
+/** After the first wrong answer the blitz (or superblitz) is lost: its other questions can be skipped. */
+function BlitzLostCard() {
+  const game = useStore((s) => s.game)
+  const scores = useStore((s) => s.scores)
+  const show = useStore((s) => s.show)
+  const stage = getStage(game, show.stageId)
+  const block = getBlock(game, show.stageId, show.blockId)
+  const teamId = stage?.teamIds[0]
+  if (!stage || !isFinalStage(stage) || !block || block.kind === 'regular' || !teamId) return null
+  const seq = buildSequence(game, scores)
+  const at = positionIn(seq, show)
+  const answered = answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at)
+  const lost = block.questions.some((x) => answered.has(x.id) && !scores.marks[stage.id]?.[x.id]?.[teamId])
+  const scoreStep = seq.find((s) => s.scene === 'results' && s.blockId === block.id)
+  if (!lost || !scoreStep || at < 0 || seq.indexOf(scoreStep) <= at + 1) return null
+  const name = block.title || KIND_LABEL[block.kind]
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-ember-400/40 bg-ember-400/[0.06] p-4">
+      <p className="min-w-0 flex-1 text-[14px] text-stone-300">
+        <span className="font-semibold text-ember-300">{name} წაგებულია</span> — ერთი არასწორი პასუხი და ქულა ტელემაყურებლებს ერიცხებათ.
+        დარჩენილი კითხვები შეგიძლიათ გამოტოვოთ.
+      </p>
+      <Button variant="primary" onClick={() => goTo(scoreStep)}>
+        <SkipForward className="size-4" aria-hidden /> ანგარიშზე გადასვლა
+      </Button>
+    </section>
+  )
+}
+
 /* ───────────── final stage: experts vs viewers ───────────── */
 
 function FinalScoreCard() {
@@ -494,7 +550,8 @@ function FinalScoreCard() {
   if (!stage || !isFinalStage(stage)) return null
   const seq = buildSequence(game, scores)
   const at = positionIn(seq, show)
-  const { experts, viewers } = finalScore(stage, scores, answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at))
+  const answered = answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at)
+  const { experts, viewers } = finalScore(stage, scores, answered)
   const teamId = stage.teamIds[0]
   const block = getBlock(game, show.stageId, show.blockId)
   const q = block?.questions[show.qIndex]
@@ -563,12 +620,13 @@ function FinalScoreCard() {
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-stone-400">
             ღილაკი ანგარიშსაც ასწორებს, ეკრანზე ნიშანს აჩენს და საუნდს რთავს.
-            {noSound && ' საუნდის ბმული ან mp3 — რედაქტორი → ზოგადი → «მუსიკა და საუნდები»; მანამდე მოკლე სიგნალი ისმის.'}
+            {noSound && ' საუნდის ბმული ან mp3 — რედაქტორი → «მუსიკა და საუნდები»; მანამდე მოკლე სიგნალი ისმის.'}
           </p>
         </>
       ) : (
         <p className="mt-3 text-[12.5px] leading-relaxed text-stone-400">
-          მონიშნეთ სწორი პასუხი ქვემოთ — თუ არ მონიშნავთ, პასუხის ჩვენების შემდეგ ქულა ტელემაყურებლებს ერიცხებათ. +/− ხელით შესწორებაა.
+          კითხვის ან პასუხის ეკრანზე დააჭირეთ «სწორია» ან «არასწორია». თუ არაფერს დააჭერთ, პასუხის ჩვენების შემდეგ ქულა ტელემაყურებლებს
+          ერიცხებათ. +/− — ხელით შესწორება.
         </p>
       )}
     </Card>

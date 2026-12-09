@@ -11,9 +11,8 @@ import { useTimerSounds } from '../lib/timer'
 import {
   AnswerScene,
   BlockScene,
-  BreakScene,
+  // FINAL-ONLY: BreakScene, RecapScene — screens of the first and second days
   QuestionScene,
-  RecapScene,
   ResultsScene,
   TeamsScene,
   TitleScene,
@@ -29,9 +28,9 @@ const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   block: BlockScene,
   question: QuestionScene,
   answer: AnswerScene,
-  recap: RecapScene,
+  // FINAL-ONLY: recap: RecapScene,
   results: ResultsScene,
-  break: BreakScene,
+  // FINAL-ONLY: break: BreakScene,
   wheel: WheelScene,
   blank: () => null,
 }

@@ -34,12 +34,12 @@ export const SCENE_ICON: Record<Scene, LucideIcon> = {
 
 export const SCENE_NAME: Record<Scene, string> = {
   title: 'სათაური',
-  teams: 'გუნდები',
+  teams: 'გუნდი', // FINAL-ONLY: one team plays the final (before: «გუნდები»)
   block: 'ტურის დასაწყისი',
   question: 'კითხვა',
   answer: 'პასუხი',
   recap: 'ყველა პასუხი',
-  results: 'შედეგები',
+  results: 'ანგარიში', // FINAL-ONLY: before «შედეგები» (the results table of the first and second days)
   break: 'შესვენება',
   blank: 'შავი ეკრანი',
   wheel: 'ბზრიალა',

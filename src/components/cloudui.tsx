@@ -1,36 +1,56 @@
-import { Cloud, CloudOff, HardDrive, KeyRound, LoaderCircle } from 'lucide-react'
+import { Cloud, CloudOff, HardDrive, KeyRound, LoaderCircle, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { login, useCloud } from '../lib/cloud'
+import { dbProblem, login, useCloud } from '../lib/cloud'
 import { Mark } from './Ring'
 import { Button } from './ui'
 
-/** Small save indicator for the app header. */
+/** Small save indicator for the app header: where the data goes, and what is wrong if anything. */
 export function SaveStatus() {
-  const { mode, status, savedAt } = useCloud()
+  const { mode, status, savedAt, error, server, synced } = useCloud()
   if (mode === 'checking') return null
+  const box = 'hidden max-w-[22rem] items-center gap-1.5 text-[12.5px] lg:flex'
   if (mode === 'local')
     return (
-      <span className="hidden items-center gap-1.5 text-[12.5px] text-stone-400 lg:flex" title="მონაცემები ინახება მხოლოდ ამ ბრაუზერში">
-        <HardDrive className="size-3.5" aria-hidden /> ამ ბრაუზერში
+      <span className={box} title="ონლაინ არ ინახება. MongoDB-ში შესანახად გახსენით საიტის მისამართი (Render), და არა ფაილი.">
+        <HardDrive className="size-3.5 shrink-0 text-stone-400" aria-hidden />
+        <span className="text-stone-400">მხოლოდ ამ ბრაუზერში</span>
       </span>
     )
+  if (mode === 'offline')
+    return (
+      <span role="status" className={box} title={error ?? undefined}>
+        <CloudOff className="size-3.5 shrink-0 text-ember-400" aria-hidden />
+        <span className="truncate text-ember-300">სერვერი მიუწვდომელია — ვცდით…</span>
+      </span>
+    )
+  const db = dbProblem(server)
   const time = savedAt ? new Date(savedAt).toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''
   return (
-    <span role="status" className="hidden items-center gap-1.5 text-[12.5px] lg:flex">
-      {status === 'saving' ? (
+    <span role="status" className={box} title={db ?? error ?? undefined}>
+      {db ? (
         <>
-          <LoaderCircle className="size-3.5 animate-spin text-brass-400" aria-hidden />
-          <span className="text-stone-300">ინახება…</span>
+          <CloudOff className="size-3.5 shrink-0 text-ember-400" aria-hidden />
+          <span className="truncate text-ember-300">MongoDB არ არის დაკავშირებული</span>
         </>
       ) : status === 'error' ? (
         <>
-          <CloudOff className="size-3.5 text-ember-400" aria-hidden />
-          <span className="text-ember-300">ვერ შეინახა — ვცდით თავიდან</span>
+          <CloudOff className="size-3.5 shrink-0 text-ember-400" aria-hidden />
+          <span className="truncate text-ember-300">ვერ შეინახა — ვცდით თავიდან</span>
+        </>
+      ) : status === 'saving' || !synced ? (
+        <>
+          <LoaderCircle className="size-3.5 shrink-0 animate-spin text-brass-400" aria-hidden />
+          <span className="text-stone-300">{synced ? 'ინახება…' : 'იტვირთება…'}</span>
+        </>
+      ) : server?.storage === 'file' ? (
+        <>
+          <TriangleAlert className="size-3.5 shrink-0 text-brass-400" aria-hidden />
+          <span className="truncate text-brass-300">შენახულია სერვერზე, არა MongoDB-ში{time && ` · ${time}`}</span>
         </>
       ) : (
         <>
-          <Cloud className="size-3.5 text-sage-400" aria-hidden />
-          <span className="text-stone-300">შენახულია ონლაინ{time && ` · ${time}`}</span>
+          <Cloud className="size-3.5 shrink-0 text-sage-400" aria-hidden />
+          <span className="text-stone-300">შენახულია MongoDB-ში{time && ` · ${time}`}</span>
         </>
       )}
     </span>
