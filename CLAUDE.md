@@ -1,5 +1,5 @@
 ## Notes
-- Project note: C:\The Vault\Projects\web-smith-studio.md
+- Project note: C:\The Vault\Projects\ra-sad-rodis.md
 - Vault rules: C:\The Vault\CLAUDE.md (read before writing notes)
 - When I say "log it": update the project note with a dated Log entry
   covering what changed and why, and update To do and Decisions.
