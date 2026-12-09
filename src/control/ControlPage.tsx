@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, FastForward, Film, ImageIcon, Lock, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, SkipForward, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, FastForward, Film, Flag, ImageIcon, Lock, Minus, Music, Pause, Play, Plus, RotateCcw, RotateCw, SkipForward, Square, Trophy, Type, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 // FINAL-ONLY: used by the per-team scoring, «all answers» and the break (first and second days), commented out below.
 // import { Coffee, ListChecks } from 'lucide-react'
@@ -146,12 +146,14 @@ export default function ControlPage() {
                       ? 'დრო ჯერ არ ამოწურულა'
                       : wheel === 'ready'
                         ? 'ბზრიალა'
-                        : exact
-                          ? 'შემდეგი'
-                          : 'დაბრუნება'}
+                        : !nextStep
+                          ? 'ბოლო ეკრანი'
+                          : exact
+                            ? 'შემდეგი'
+                            : 'დაბრუნება'}
                 </span>
                 <span className={`truncate ${pending ? 'opacity-60' : ''}`}>
-                  {wheel === 'ready' ? 'დატრიალება' : wheel === 'spinning' ? 'ტრიალებს…' : nextStep ? nextStep.label : 'დასასრული'}
+                  {wheel === 'ready' ? 'დატრიალება' : wheel === 'spinning' ? 'ტრიალებს…' : nextStep ? nextStep.label : 'თამაში დასრულდა'}
                 </span>
               </span>
               <span className="flex items-center gap-2">
@@ -392,16 +394,18 @@ function ScreenCard() {
     { scene: 'teams' as const, icon: Users, label: 'გუნდი' },
     // FINAL-ONLY: { scene: 'recap' as const, icon: ListChecks, label: 'ყველა პასუხი' },
     { scene: 'results' as const, icon: Trophy, label: 'ანგარიში' },
-    { scene: 'blank' as const, icon: Square, label: 'შავი ეკრანი' },
+    // the closing screen, also to end the final early
+    { scene: 'end' as const, icon: Flag, label: 'დასასრული' },
+    { scene: 'blank' as const, icon: Square, label: 'შავი ეკრანი', wide: true },
   ]
   return (
     <Card className="p-4">
       <SectionTitle>ეკრანი</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
-        {items.map(({ scene, icon: Icon, label }) => (
+        {items.map(({ scene, icon: Icon, label, wide }) => (
           <button
             key={scene}
-            className={tile(show.scene === scene)}
+            className={`${tile(show.scene === scene)} ${wide ? 'col-span-2' : ''}`}
             onClick={() => {
               if (show.scene === scene && show.quick) return resume()
               showScene(scene)

@@ -17,6 +17,7 @@ import {
   TeamsScene,
   TitleScene,
   WheelScene,
+  EndScene,
   type SceneProps,
 } from './Scenes'
 import { useBackgroundMusic } from '../lib/music'
@@ -32,6 +33,7 @@ const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   results: ResultsScene,
   // FINAL-ONLY: break: BreakScene,
   wheel: WheelScene,
+  end: EndScene,
   blank: () => null,
 }
 
@@ -118,7 +120,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
       ? `${show.scene}-${show.blockId}-${show.qIndex}`
       : `${show.scene}-${show.stageId}-${show.blockId}`
   const chrome = CHROME.has(show.scene)
-  const motifStrong = show.scene === 'title' || show.scene === 'break' || show.scene === 'blank'
+  const motifStrong = show.scene === 'title' || show.scene === 'end' || show.scene === 'break' || show.scene === 'blank'
 
   return (
     <div
@@ -173,8 +175,6 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
           <Scene state={{ game, scores, show }} />
         </motion.main>
       </AnimatePresence>
-
-      {/* final: «the point goes to…» */}
 
       {/* operator toolbar — only appears when the mouse moves */}
       {!preview && (

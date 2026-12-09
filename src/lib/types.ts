@@ -107,6 +107,8 @@ export type Scene =
   | 'break'
   | 'blank'
   | 'wheel'
+  /** the final's closing screen: the final score, the winner and a thank-you */
+  | 'end'
 
 export interface TimerState {
   /** Increments every time a timer is (re)started — used to trigger sounds once. */

@@ -769,6 +769,79 @@ function ScoreBoard({ state, stage }: SceneProps & { stage: Stage }) {
   )
 }
 
+/* ───────────────────────── Final: the closing screen ───────────────────────── */
+
+function EndSide({ label, value, side, delay }: { label: string; value: number; side: 'experts' | 'viewers'; delay: number }) {
+  const experts = side === 'experts'
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center">
+      <span className={`num leading-[0.85] ${experts ? 'text-brass' : 'text-azure'}`} style={{ fontSize: 'min(22vh,15vw)' }}>
+        <CountUp value={value} delay={delay} duration={1200} />
+      </span>
+      <span className="caps mt-[1.5vh] max-w-full truncate text-[min(2.6vh,1.8vw)]" style={{ color: experts ? 'var(--side-experts)' : 'var(--side-viewers)' }}>
+        {mt(label)}
+      </span>
+    </div>
+  )
+}
+
+/** After the last sector (or when the host ends the final early): the final score, who won, and thanks. */
+export function EndScene({ state }: SceneProps) {
+  const { game, scores, show } = state
+  const stage = getStage(game, show.stageId)
+  if (!stage || !isFinalStage(stage)) return <Missing />
+  const seq = buildSequence(game, scores)
+  const at = positionIn(seq, show)
+  const { experts, viewers } = finalScore(stage, scores, answeredUpTo(game, seq, stage.id, at < 0 ? seq.length : at))
+  const team = game.teams.find((t) => t.id === stage.teamIds[0])
+  const expertsLabel = stage.expertsLabel?.trim() || EXPERTS_LABEL
+  const viewersLabel = stage.viewersLabel?.trim() || VIEWERS_LABEL
+  const tie = experts === viewers
+  const expertsWon = experts > viewers
+  // who won is said in words, never by colour alone
+  const winner = tie ? 'ფრე' : expertsWon ? team?.name?.trim() || expertsLabel : viewersLabel
+  const color = tie ? 'var(--color-parchment-100)' : expertsWon ? 'var(--side-experts)' : 'var(--side-viewers)'
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-[6vw] text-center">
+      <motion.div initial={{ opacity: 0, scale: 0.7, rotate: -40 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: 1.2, ease: EASE }}>
+        <Mark className="mb-[2.5vh] size-[7vh] drop-shadow-[0_0_3vh_rgba(227,182,92,0.35)]" />
+      </motion.div>
+      <motion.div {...rise(0.15)}>
+        <Caps className="text-[2.4vh] text-stone-400">ფინალი დასრულდა</Caps>
+      </motion.div>
+      <motion.div {...rise(0.45)} className="mt-[3.5vh]">
+        <Caps className="text-[2.2vh] text-brass-400/85">{tie ? 'შედეგი' : 'გამარჯვებული'}</Caps>
+      </motion.div>
+      <motion.h1
+        initial={{ opacity: 0, scale: 0.88 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 1.1, delay: 0.6, ease: EASE }}
+        className="balance mt-[1vh] max-w-[84vw] font-display text-[min(11vh,8vw)] leading-[1.05] font-semibold"
+        style={{ color, textShadow: '0 0 6vh rgb(0 0 0 / 0.6)' }}
+      >
+        {winner}
+      </motion.h1>
+      <motion.div {...rise(0.95)} className="mt-[4.5vh] flex w-[min(70vw,110vh)] items-center gap-[3vw]">
+        <EndSide label={expertsLabel} value={experts} side="experts" delay={1.1} />
+        <span className="num text-[min(12vh,8vw)] leading-none text-brass-400/60">:</span>
+        <EndSide label={viewersLabel} value={viewers} side="viewers" delay={1.25} />
+      </motion.div>
+      <motion.div
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 1.1, delay: 1.6, ease: EASE }}
+        className="my-[4vh] h-px w-[30vw] bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"
+      />
+      <motion.p {...rise(1.9)} className="font-display text-[4.2vh] font-semibold text-parchment-100">
+        მადლობა ყურადღებისთვის!
+      </motion.p>
+      <motion.div {...rise(2.1)} className="mt-[1.5vh]">
+        <Caps className="text-[2vh] text-stone-400">{game.settings.eventTitle || 'რა? სად? როდის?'}</Caps>
+      </motion.div>
+    </div>
+  )
+}
+
 /* ───────────────────────── Final: the wheel ───────────────────────── */
 
 const TAU = Math.PI * 2
