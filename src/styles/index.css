@@ -108,9 +108,6 @@
   --board-experts-wash: radial-gradient(ellipse 90% 110% at 50% 115%, rgb(227 182 92 / 0.12), transparent 70%);
   --board-viewers-wash: radial-gradient(ellipse 90% 110% at 50% 115%, rgb(99 180 214 / 0.14), transparent 70%);
 
-  /* verdict stamp on the projector (always paired with an icon and words, never colour alone) */
-  --verdict-yes: var(--color-sage-400);
-  --verdict-no: var(--color-ember-400);
   --ring-track: rgb(227 182 92 / 0.14);
   --screen-spot: radial-gradient(ellipse 70% 60% at 50% -8%, rgb(240 212 143 / 0.16), transparent 70%);
   --screen-vignette: radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.65) 100%);

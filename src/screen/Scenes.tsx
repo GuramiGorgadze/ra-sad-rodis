@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Caps, CountUp, StoredImage } from '../components/bits'
 import { Mark, SectorRing, TimerArc } from '../components/Ring'
@@ -766,59 +766,6 @@ function ScoreBoard({ state, stage }: SceneProps & { stage: Stage }) {
         </div>
       </motion.div>
     </div>
-  )
-}
-
-/* ───────────────────────── Final: the verdict stamp ───────────────────────── */
-
-/**
- * Shown for a few seconds after the host presses «correct» / «wrong» on the control panel.
- * Icon + words carry the meaning, so it reads the same for a colour-blind viewer.
- */
-export function VerdictStamp({ state }: SceneProps) {
-  const { game, show } = state
-  const v = show.verdict ?? null
-  const stage = getStage(game, show.stageId)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    // a window opened later must not replay an old stamp
-    if (!v || Date.now() - v.at > 4500) return setVisible(false)
-    setVisible(true)
-    const t = window.setTimeout(() => setVisible(false), 4200)
-    return () => clearTimeout(t)
-  }, [v?.rev, v?.at]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const yes = v?.side === 'experts'
-  const color = yes ? 'var(--verdict-yes)' : 'var(--verdict-no)'
-  const who = yes ? stage?.expertsLabel?.trim() || EXPERTS_LABEL : stage?.viewersLabel?.trim() || VIEWERS_LABEL
-  return (
-    <AnimatePresence>
-      {visible && v && isFinalStage(stage) && (
-        <motion.div
-          initial={{ opacity: 0, y: '3vh', scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.4 } }}
-          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-          className="pointer-events-none absolute inset-x-0 bottom-[7vh] z-20 flex justify-center"
-        >
-          <div
-            className="flex items-center gap-[2.2vh] rounded-full bg-ink-950/85 px-[3.5vh] py-[1.6vh] backdrop-blur"
-            style={{ boxShadow: `inset 0 0 0 0.3vh ${color}, 0 1.5vh 5vh rgb(0 0 0 / 0.6)` }}
-          >
-            <svg viewBox="0 0 24 24" className="size-[6vh] shrink-0" aria-hidden="true" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round">
-              <circle cx="12" cy="12" r="10" strokeWidth="1.4" opacity=".45" />
-              {yes ? <path d="M7 12.5 L10.5 16 L17 8.5" /> : <path d="M8 8 L16 16 M16 8 L8 16" />}
-            </svg>
-            <div className="flex flex-col leading-tight">
-              <Caps className="text-[1.9vh] text-stone-400">ქულა</Caps>
-              <span className="font-display text-[3.4vh] font-semibold" style={{ color }}>
-                {who}
-              </span>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
   )
 }
 
