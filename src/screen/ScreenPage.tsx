@@ -19,7 +19,8 @@ import {
   WheelScene,
   type SceneProps,
 } from './Scenes'
-import { useBackgroundMusic, useVerdictSound } from '../lib/music'
+import { useBackgroundMusic } from '../lib/music'
+// FINAL-ONLY: no sound on «სწორია / არასწორია» — import { useVerdictSound } from '../lib/music'
 
 const SCENES: Record<string, (p: SceneProps) => React.ReactNode> = {
   title: TitleScene,
@@ -58,7 +59,7 @@ export default function ScreenPage({ preview = false }: { preview?: boolean }) {
   const [awake, setAwake] = useState(true)
   useTimerSounds(preview ? 'preview' : 'screen')
   useBackgroundMusic(preview ? 'preview' : 'screen')
-  useVerdictSound(preview ? 'preview' : 'screen')
+  // FINAL-ONLY: useVerdictSound(preview ? 'preview' : 'screen')
 
   // hide cursor + toolbar when the mouse is still
   useEffect(() => {

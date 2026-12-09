@@ -133,7 +133,7 @@ export interface Show {
   wheel?: WheelSpin | null
   /** Commands for the answer video, sent from the control panel. */
   video?: { rev: number; action: 'play' | 'pause' | 'restart' } | null
-  /** Last verdict sent from the control panel: plays a sting (nothing is shown on the projector). */
+  /** Last «სწორია / არასწორია» press: the control panel highlights the pressed button (no sound, nothing on the projector). */
   verdict?: Verdict | null
 }
 
@@ -144,6 +144,8 @@ export interface Verdict {
   side: 'experts' | 'viewers'
   /** Epoch ms of the press. */
   at: number
+  /** The question it was pressed for. */
+  qid?: ID
 }
 
 export interface WheelSpin {

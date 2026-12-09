@@ -178,7 +178,7 @@ export function goTo(step: Pick<Step, 'scene' | 'stageId' | 'blockId' | 'qIndex'
     reveal: step.scene === 'results' && stage ? reveal : -1,
     anchor: opts.anchor === false ? show.anchor : stepKey(step),
     quick: false,
-    verdict: null,
+    // verdict stays: it names its question, so «არასწორია» still shows on the answer screen
     ...(step.scene === 'break' && show.scene !== 'break'
       ? { breakEndsAt: game.settings.breakMinutes > 0 ? Date.now() + game.settings.breakMinutes * 60_000 : null }
       : {}),
@@ -342,7 +342,7 @@ export function bumpAdjust(stageId: ID, teamId: ID, delta: number) {
 
 /**
  * The host's verdict for the question on screen: marks it for the experts (or leaves it
- * to the viewers) and tells the sound window to play its sound. The projector shows nothing.
+ * to the viewers) and remembers the press so the control panel can highlight the button.
  */
 export function callVerdict(side: 'experts' | 'viewers') {
   const { game, show } = useStore.getState()
@@ -351,7 +351,7 @@ export function callVerdict(side: 'experts' | 'viewers') {
   if (!stage || !q) return
   const teamId = stage.teamIds[0]
   if (teamId) setMark(stage.id, q.id, teamId, side === 'experts')
-  setShow({ verdict: { rev: (show.verdict?.rev ?? 0) + 1, side, at: Date.now() } })
+  setShow({ verdict: { rev: (show.verdict?.rev ?? 0) + 1, side, at: Date.now(), qid: q.id } })
 }
 
 /** Forget the last verdict without changing the score. */

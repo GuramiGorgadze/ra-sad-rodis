@@ -8,8 +8,9 @@ import { AppHeader, Button, Card, SectionTitle } from '../components/ui'
 import { StoredImage } from '../components/bits'
 import { answeredUpTo, buildSequence, getBlock, getStage, isFinalStage, positionIn, questionNumber, wheelItems, wheelPlayed, wheelSectorCount } from '../lib/sequence'
 import { finalScore, VIEWERS_ID } from '../lib/scoring'
-import { setMusicPaused, useBackgroundMusic, useMusic, useVerdictSound } from '../lib/music'
-import { EXPERTS_LABEL, KIND_LABEL, soundsOf, VIEWERS_LABEL } from '../lib/defaults'
+import { setMusicPaused, useBackgroundMusic, useMusic } from '../lib/music'
+// FINAL-ONLY: no sound on «სწორია / არასწორია» — import { useVerdictSound } from '../lib/music'
+import { EXPERTS_LABEL, KIND_LABEL, VIEWERS_LABEL } from '../lib/defaults'
 import {
   addTime,
   bumpAdjust,
@@ -46,7 +47,7 @@ import { RunOfShow, SCENE_ICON, SCENE_NAME, ScreenPreview } from './parts'
 export default function ControlPage() {
   useTimerSounds('control')
   useBackgroundMusic('control')
-  useVerdictSound('control')
+  // FINAL-ONLY: useVerdictSound('control')
   const game = useStore((s) => s.game)
   const scores = useStore((s) => s.scores)
   const show = useStore((s) => s.show)
@@ -266,19 +267,17 @@ function TimerCard() {
     <Card className="p-4">
       <SectionTitle
         aside={
-          <span className="flex items-center gap-3 text-[12px] text-stone-400">
-            <span className="flex items-center gap-1.5"><Kbd>Space</Kbd> დაწყება/პაუზა</span>
-            {/* away from the big buttons on purpose, so it isn't pressed by accident */}
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={skipTimer}
-              disabled={left != null && left <= 0}
-              title="დრო ამოწურულად ჩაითვლება და «შემდეგი» პასუხზე გადავა"
-            >
-              <FastForward className="size-3.5" aria-hidden /> გამოტოვება
-            </Button>
-          </span>
+          // away from the big buttons on purpose, so it isn't pressed by accident
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={skipTimer}
+            disabled={left != null && left <= 0}
+            title="დრო ამოწურულად ჩაითვლება და «შემდეგი» პასუხზე გადავა"
+            className="-my-1"
+          >
+            <FastForward className="size-3.5" aria-hidden /> გამოტოვება
+          </Button>
         }
       >
         ტაიმერი
@@ -323,6 +322,9 @@ function TimerCard() {
         <Button size="sm" variant="ghost" onClick={() => startTimer(60)}>60 წმ</Button>
         <Button size="sm" variant="ghost" onClick={() => startTimer(20)}>20 წმ</Button>
       </div>
+      <p className="mt-3 flex items-center gap-1.5 text-[12px] text-stone-400">
+        <Kbd>Space</Kbd> დაწყება / პაუზა
+      </p>
     </Card>
   )
 }
@@ -573,8 +575,17 @@ function FinalScoreCard() {
   const block = getBlock(game, show.stageId, show.blockId)
   const q = block?.questions[show.qIndex]
   const onQuestion = (show.scene === 'question' || show.scene === 'answer') && !!q && !!block
-  const sounds = soundsOf(game)
-  const noSound = !sounds.correct.some((x) => x.trim()) && !sounds.wrong.some((x) => x.trim())
+  // which button was pressed for this question: the last press, or else a «correct» kept in the score
+  const marked = !!(teamId && q && scores.marks[stage.id]?.[q.id]?.[teamId])
+  const pressed = q && show.verdict?.qid === q.id ? show.verdict.side : marked ? 'experts' : null
+  const look = (which: 'experts' | 'viewers') =>
+    pressed == null
+      ? ''
+      : pressed !== which
+        ? 'opacity-35'
+        : which === 'experts'
+          ? 'ring-4 ring-sage-300 ring-offset-2 ring-offset-ink-900'
+          : '!bg-ember-400 !text-ink-950 !border-ember-400 ring-4 ring-ember-300 ring-offset-2 ring-offset-ink-900'
 
   const side = (which: 'experts' | 'viewers', label: string, value: number, id: string | undefined) => {
     const warm = which === 'experts'
@@ -613,6 +624,8 @@ function FinalScoreCard() {
             <Button
               variant="success"
               size="lg"
+              aria-pressed={pressed === 'experts'}
+              className={look('experts')}
               onClick={() => {
                 unlockAudio()
                 callVerdict('experts')
@@ -623,6 +636,8 @@ function FinalScoreCard() {
             <Button
               variant="danger"
               size="lg"
+              aria-pressed={pressed === 'viewers'}
+              className={look('viewers')}
               onClick={() => {
                 unlockAudio()
                 callVerdict('viewers')
@@ -632,8 +647,7 @@ function FinalScoreCard() {
             </Button>
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-stone-400">
-            ღილაკი ანგარიშს ასწორებს და საუნდს რთავს; პროექტორზე არაფერი ჩანს.
-            {noSound && ' საუნდის ბმული ან mp3 — რედაქტორი → «მუსიკა და საუნდები»; მანამდე მოკლე სიგნალი ისმის.'}
+            ღილაკი მხოლოდ ანგარიშს ასწორებს: ხმა არ ისმის და პროექტორზე არაფერი ჩანს. დაჭერილი ღილაკი აქ გამოიკვეთება.
           </p>
         </>
       ) : (
