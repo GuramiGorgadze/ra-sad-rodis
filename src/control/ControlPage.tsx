@@ -556,7 +556,6 @@ function FinalScoreCard() {
   const block = getBlock(game, show.stageId, show.blockId)
   const q = block?.questions[show.qIndex]
   const onQuestion = (show.scene === 'question' || show.scene === 'answer') && !!q && !!block
-  const marked = !!(teamId && q && scores.marks[stage.id]?.[q.id]?.[teamId])
   const sounds = soundsOf(game)
   const noSound = !sounds.correct.some((x) => x.trim()) && !sounds.wrong.some((x) => x.trim())
 
@@ -590,11 +589,8 @@ function FinalScoreCard() {
 
       {onQuestion ? (
         <>
-          <p className="mt-4 flex items-center justify-between gap-2 text-[12.5px] text-stone-400">
-            <span>
-              კითხვა <span className="num text-parchment-100">{questionNumber(stage, block.id, show.qIndex)}</span> — ვის ერგება ქულა?
-            </span>
-            <span className={`font-semibold ${marked ? 'text-sage-400' : 'text-stone-400'}`}>{marked ? 'სწორი' : 'არ არის მონიშნული'}</span>
+          <p className="mt-4 text-[12.5px] text-stone-400">
+            კითხვა <span className="num text-parchment-100">{questionNumber(stage, block.id, show.qIndex)}</span>
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button
